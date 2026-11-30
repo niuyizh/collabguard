@@ -24,21 +24,10 @@ Execution traces revealed that useful local work can be lost through incorrect t
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    T[CooperBench Task] --> I[Integrator]
-    I --> D[Dispatch Guard]
-    D -->|Revise assignment| I
-    D -->|Validated assignment| A[Coder A]
-    D -->|Validated assignment| B[Coder B]
-    A --> H[Handoff Validation & Recovery]
-    B --> H
-    H --> M[Integration]
-    M --> V[Verified Final Delivery]
-    V -->|Failure feedback| M
-    V -->|Accepted patch| E[Official Evaluation]
-```
-
+<p align="center">
+  <img src="figures/architecture.png" width="100%" alt="CollabGuard Architecture">
+</p>
+CollabGuard introduces three deterministic runtime guardrails at critical stages of multi-agent collaboration: task dispatch, candidate handoff, and final delivery.
 ## Core Features
 
 - **Dispatch Guard:** validates task ownership, workspace scope, and dependency readiness before assignments reach Coders.
