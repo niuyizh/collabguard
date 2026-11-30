@@ -1,203 +1,133 @@
 # CollabGuard
 
-An experimental study of multi-agent coding collaboration, reliability, and
-delivery validation using OpenCollab and CooperBench.
+**Runtime Guardrails for Reliable Multi-Agent Coding**
 
-## Overview
+[![OpenCollab](https://img.shields.io/badge/Built%20on-OpenCollab-blue)](https://github.com/RISE-X-Lab/OpenCollab)
+[![CooperBench](https://img.shields.io/badge/Benchmark-CooperBench-orange)](https://github.com/cooperbench/CooperBench)
+![Evaluation](https://img.shields.io/badge/Evaluation-30%20Runs-blue)
+[![License](https://img.shields.io/badge/License-MulanPSL--2.0-green.svg)](LICENSE)
 
-CollabGuard studies a small but concrete failure mode in collaborative coding:
-two agents can each produce useful local work while the team still loses
-functionality during dispatch, handoff, or integration. The project uses five
-two-feature CooperBench tasks, a single-agent baseline, a three-role Team, and
-deterministic guards around task dispatch and candidate delivery.
+CollabGuard introduces deterministic runtime guardrails for multi-agent coding, covering task dispatch, intermediate handoff, and final delivery — without additional LLM judges or model training.
 
-The repository contains the code used by the experiments, run-level results,
-complete public trajectories for the included campaigns, failed candidates,
-offline replays, regression tests, and two upstream issue reproductions. Online
-rollouts are not required for the default test suite.
+| 2.67× | −7.7% | +13.3 pp |
+| :---: | :---: | :---: |
+| Accepted-delivery rate | Token consumption | Feature pass rate |
+| 20.0% → 53.3% | 13.54M → 12.50M | 50.0% → 63.3% |
 
-## Research Questions
+*Observed results from 30 controlled runs on five CooperBench tasks.*
 
-1. How does a three-role coding Team compare with a single agent under matched
-   tasks, model settings, and budget?
-2. Which failures originate in local implementation, communication, candidate
-   delivery, or final integration?
-3. Can deterministic contract checks catch objective dispatch and delivery
-   errors before they propagate?
-4. What do these checks cost, and when do they reject a patch that is still
-   functionally correct?
+## Motivation
 
-## Multi-Agent Architecture
+More agents do not necessarily lead to better coding results. In our initial experiments, a three-role coding team achieved the same full-task pass rate as a single agent while consuming 2.24× as many tokens.
+
+Execution traces revealed that useful local work can be lost through incorrect task assignments, invalid handoffs, and integration failures. CollabGuard addresses these runtime collaboration failures rather than modifying the underlying model.
+
+## Architecture
 
 ```mermaid
-flowchart LR
-    T[Two-feature CooperBench task] --> I[Integrator]
-    I -->|structured assignment| D[Dispatch validation]
-    D -->|accepted contract| A[Coder A\nDocker workspace]
-    D -->|accepted contract| B[Coder B\nDocker workspace]
-    A -->|candidate patch + evidence| H[Handoff validation and recovery]
-    B -->|candidate patch + evidence| H
-    H -->|verified or labeled candidate| I
-    I --> M[Merge and integration checks]
-    M --> V[Optional final delivery validation]
-    V -->|failure evidence| I
-    V -->|frozen accepted patch| E[CooperBench evaluator]
+flowchart TD
+    T[CooperBench Task] --> I[Integrator]
+    I --> D[Dispatch Guard]
+    D -->|Revise assignment| I
+    D -->|Validated assignment| A[Coder A]
+    D -->|Validated assignment| B[Coder B]
+    A --> H[Handoff Validation & Recovery]
+    B --> H
+    H --> M[Integration]
+    M --> V[Verified Final Delivery]
+    V -->|Failure feedback| M
+    V -->|Accepted patch| E[Official Evaluation]
 ```
 
-The official CooperBench tests are used only for evaluation. They are not shown
-to agents as repair feedback.
+## Core Features
 
-## Experimental Setup
+- **Dispatch Guard:** validates task ownership, workspace scope, and dependency readiness before assignments reach Coders.
+- **Handoff Recovery:** preserves intermediate candidates and removes unauthorized modifications to protected files without changing feature implementations.
+- **Verified Final Delivery:** validates the exact final patch and returns actionable feedback when delivery requirements are not met.
 
-The main task set is Dirty Equals task 43 at commit
-`593bcccf738ab8b724d7cb860881d74344171f5f`. The five feature pairs are IP–URL,
-Phone–Card, Hash–Regex, IP–Color, and URL–Card. CooperBench is pinned at
-`63b9d44d9f39a02fccf5bf0052db48a917a011fd`.
+All three mechanisms operate at the runtime level without additional LLM judges. Official CooperBench tests are reserved for evaluation and are never exposed to agents as repair feedback.
 
-The first matched DeepSeek campaign contains 5 tasks × 2 methods × 3 independent
-runs. A later screening campaign contains Baseline, Strict, and Selective once
-per task with a 1.2M team-token budget, 480k for the Integrator, 360k per Coder,
-36 steps per role, and 2,048 output tokens per request. Both campaigns use
-`deepseek-flash` with thinking disabled. Exact per-run settings are stored with
-each result.
+## Results
 
-See [the experiment protocol](docs/experimental-protocol.md) and
-[environment record](docs/environment.md). The source audit and exact entry
-points are in [docs/source-audit.md](docs/source-audit.md).
+We evaluate CollabGuard on five two-feature tasks from CooperBench using [Dirty Equals](https://github.com/samuelcolvin/dirty-equals) as the target repository.
 
-## Main Results
+Baseline and CollabGuard (Strict) use matched DeepSeek Flash model settings, isolated Docker workspaces, and a 1.2M team-token budget, with three independent repetitions per task and method.
 
-Matched initial campaign (15 runs per method):
+| Metric | Baseline | CollabGuard | Change |
+| --- | ---: | ---: | ---: |
+| Full-task pass | 4/15 (26.7%) | **5/15 (33.3%)** | +6.7 pp |
+| Feature pass | 15/30 (50.0%) | **19/30 (63.3%)** | +13.3 pp |
+| Accepted delivery | 3/15 (20.0%) | **8/15 (53.3%)** | +33.3 pp |
+| End-to-end success | 2/15 (13.3%) | **3/15 (20.0%)** | +6.7 pp |
+| Total tokens | 13.54M | **12.50M** | −7.7% |
+| Model requests | 1,091 | **1,012** | −7.2% |
 
-| Method | Both features | Feature items | Valid delivery | End-to-end | Tokens |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Single | 3/15 | 12/30 | 12/15 | 3/15 | 8,566,316 |
-| Team | 3/15 | 11/30 | 9/15 | 2/15 | 19,172,003 |
+Across 15 Strict runs:
 
-New-budget screening campaign (5 runs per method):
+- Dispatch Guard triggered assignment revisions in 11 runs.
+- Handoff Recovery cleaned unauthorized test modifications in 5 runs.
+- Final-delivery feedback led to accepted revisions in 2 of 3 affected runs.
 
-| Method | Both features | Feature items | Accepted delivery | Official + accepted | Tokens |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Baseline | 1/5 | 4/10 | 0/5 | 0/5 | 4,609,039 |
-| Strict | 2/5 | 7/10 | 2/5 | 1/5 | 4,444,179 |
-| Selective | 0/5 | 2/10 | 3/5 | 0/5 | 3,388,910 |
+The largest observed improvement is in accepted delivery. Functional correctness and delivery acceptance remain distinct: satisfying the public delivery contract does not guarantee passing hidden functional tests.
 
-Strict performed best in this five-run screen. The result is not yet a stable
-estimate: Baseline and Strict still need two additional independent rounds on
-the same five tasks. The historical Qwen campaign is retained as failure
-evidence but excluded from causal comparisons because a workspace-boundary
-audit found cross-run access.
+These preliminary results have not established statistical significance. Generalization to other tasks and models, as well as the individual contribution of each guard, requires further evaluation.
 
-Run-level data are in [experiments/results.csv](experiments/results.csv), with a
-JSON equivalent and links to every archived result and trajectory. Offline
-replays are reported separately in [docs/results.md](docs/results.md).
-
-## Identified Issues
-
-- OpenCollab Team startup can produce several leading `system` messages. A
-  strict Qwen3.5/vLLM chat template rejected the second message before model
-  generation. The provider-boundary prototype folds only contiguous leading
-  plain-text system fragments while keeping the internal context plan intact.
-- SDK Team `submit` ends or yields a turn; it is not a final artifact acceptance
-  protocol. Applications that need project-specific checks must currently wire
-  validation, frozen artifact identity, failure feedback, and retry state
-  themselves.
-
-Independent reproductions are available under
-[reproductions/qwen_vllm_system_messages](reproductions/qwen_vllm_system_messages)
-and [reproductions/team_final_delivery](reproductions/team_final_delivery).
-
-## Implemented Improvements
-
-- `StagedDispatch`: validates declared ownership, scope, and dependency state
-  before a formal assignment reaches a Coder inbox.
-- `HandoffAdmission` and recovery: binds a verdict to the patch, baseline,
-  contract, validator, and environment; preserves rejected and budget-exhausted
-  candidates; and can remove unauthorized edits to protected existing tests
-  without changing feature code.
-- `VerifiedSubmit`: runs configurable public checks on a frozen final candidate,
-  returns reproducible failure evidence, and accepts only the revalidated patch.
-- Selective Guard V2: experiments with normalization and warning-based forwarding.
-  It reduced consumption in the screen but did not retain functional accuracy.
-
-Code locations and before/after evidence are listed in
-[docs/improvements.md](docs/improvements.md).
+[Detailed Results](docs/results.md) · [Experimental Protocol](docs/experimental-protocol.md) · [Failure Analysis](docs/failure-analysis.md)
 
 ## Quick Start
 
-The experiment code is designed to live inside a pinned OpenCollab checkout:
+CollabGuard runs inside a pinned OpenCollab checkout.
 
 ```bash
 git clone https://github.com/RISE-X-Lab/OpenCollab.git
 cd OpenCollab
 git checkout ba76e26005feb852916ce95cd7c4ade77b5dbdf1
-git clone <COLLABGUARD_REPOSITORY_URL> projects/qwen_cooperbench_lab
+
+git clone https://github.com/niuyizh/collabguard.git \
+    projects/qwen_cooperbench_lab
+
 uv sync --locked --extra dev
 ```
 
-Run the zero-API regression suite from the OpenCollab root:
+Run regression tests without paid model API calls:
 
 ```bash
-uv run --offline --no-sync pytest -q projects/qwen_cooperbench_lab/tests
+uv run --offline --no-sync pytest -q \
+    projects/qwen_cooperbench_lab/tests
 ```
 
-For a standalone checkout rather than the nested layout above, provide the two
-source roots explicitly:
+See the [environment specifications](docs/environment.md) for Docker and benchmark dependencies.
 
-```bash
-export OPENCOLLAB_ROOT=/path/to/OpenCollab
-export COOPERBENCH_ROOT=/path/to/CooperBench
-PYTHONPATH="$OPENCOLLAB_ROOT:$PWD:$PWD/scripts" \
-  "$OPENCOLLAB_ROOT/.venv/bin/python" -m pytest -q -o asyncio_mode=auto tests
-```
+## Upstream Issues
 
-Docker integration tests additionally use `OPENCOLLAB_DOCKER_TEST_IMAGE` and a
-disposable prepared target checkout under `COLLABGUARD_WORKSPACE_ROOT`.
+During development, we identified two reliability limitations in OpenCollab.
 
-Rebuild the public run index:
+| Issue | Description | Evidence |
+| --- | --- | --- |
+| Qwen/vLLM compatibility | Strict chat templates reject multiple leading system messages. | [Reproduction](reproductions/qwen_vllm_system_messages) |
+| Team delivery validation | Framework completion does not guarantee artifact acceptance. | [Reproduction](reproductions/team_final_delivery) |
 
-```bash
-uv run --offline --no-sync python \
-  projects/qwen_cooperbench_lab/scripts/build_results_index.py
-```
-
-Online campaign commands are documented but are never part of the default
-reproduction path. They require an explicit API configuration and a separate
-decision to spend budget.
+Both reproductions include source-level analysis, regression tests, and proposed improvements. These changes are not presented as merged upstream fixes.
 
 ## Reproducibility
 
-- Each included online run retains its `result.json`, candidate patches, API
-  usage ledger, evaluation output, and trajectory when present.
-- Machine-specific paths in the public copy are replaced with placeholders.
-  Source and public SHA-256 values are recorded in
-  [docs/public-redaction-manifest.json](docs/public-redaction-manifest.json).
-- Mock tests, offline replays, and online rollouts are labeled separately and
-  are never pooled into one success rate.
-- Frozen inputs, image IDs, repository commits, and evaluator outputs remain in
-  the result archives.
-- Executed zero-API checks and their outcomes are recorded in
-  [docs/validation.md](docs/validation.md).
+Experiment configurations, run-level results, candidate patches, and execution traces are available in the repository.
 
-## Repository Structure
+- [Experiment Data](experiments/results.csv)
+- [Raw Results and Trajectories](results/)
+- [Implementation Details](docs/improvements.md)
+- [Validation Records](docs/validation.md)
 
-```text
-configs/          Team and provider configuration examples
-docs/             Design, protocol, results, failures, and audit records
-experiments/      Task definitions and normalized run-level tables
-figures/          Figures generated from archived results
-patches/          Upstream prototype and project overlay diffs
-reproductions/    Standalone OpenCollab issue reproductions
-results/online/   Independent model runs and short online interventions
-results/offline/  Fixed-patch replays and deterministic audits
-scripts/          Runners, guards, replay tools, and analysis scripts
-tests/            Mock, unit, scheduler, and Docker integration tests
-```
+Online experiments, offline replays, and deterministic tests are reported separately. Historical runs affected by workspace-boundary violations are excluded from causal comparisons.
 
 ## Acknowledgements
 
-This project builds on [OpenCollab](https://github.com/RISE-X-Lab/OpenCollab)
-and [CooperBench](https://github.com/cooperbench/CooperBench). Dirty Equals is
-the target repository used by the selected CooperBench task. Their code and
-data retain their original licenses; see [THIRD_PARTY.md](THIRD_PARTY.md).
+CollabGuard builds on [OpenCollab](https://github.com/RISE-X-Lab/OpenCollab) and is evaluated using [CooperBench](https://github.com/cooperbench/CooperBench) with [Dirty Equals](https://github.com/samuelcolvin/dirty-equals).
 
+Feedback and contributions related to multi-agent coding reliability are welcome.
+
+## License
+
+CollabGuard's original code is licensed under the [Mulan Permissive Software License, Version 2 (MulanPSL-2.0)](LICENSE).
+
+Third-party code and benchmark data remain subject to their respective licenses. See [THIRD_PARTY.md](THIRD_PARTY.md) for details.
