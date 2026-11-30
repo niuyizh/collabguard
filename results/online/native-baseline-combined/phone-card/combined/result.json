@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "run_id": "phone-card-team-staged18-i240000-generous-verified-recovery-r1-b0fc3c01",
+  "task": "phone-card",
+  "features": [
+    5,
+    6
+  ],
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "base_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "image_id": "sha256:a46ada7ecc1c2fd6fe16ba938974e2168627e734fa9a843eae7f2c0517db7077",
+  "max_requests": null,
+  "max_total_tokens": 600000,
+  "role_token_limits": {
+    "integrator": 240000,
+    "coder_a": 180000,
+    "coder_b": 180000
+  },
+  "reclaim_coder_tokens": false,
+  "max_output_tokens_per_request": 2048,
+  "max_cost_cny": null,
+  "timeout_seconds": 2700,
+  "max_total_output_tokens": null,
+  "conservative_cost_cny": null,
+  "framework": {
+    "status": "stopped",
+    "reason": "step limit reached: 18 steps",
+    "tokens": 448552
+  },
+  "requests": 45,
+  "requests_denied": null,
+  "retries": 0,
+  "elapsed_seconds": 155.707,
+  "head_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "generation_elapsed_seconds": 144.146,
+  "working_tree_clean": false,
+  "handoffs": {},
+  "requests_by_phase": null,
+  "phase_limits": null,
+  "candidate_inventory": {
+    "coder_a": "coder_a: VERIFIED CANDIDATE at /tmp/opencollab-coder_a-2bc0c406f9ae2d67ca17380c7bda5f552d630514b4b23fa0714e3f1ca9fd4ee4-verified.patch. Apply relative to the common base.",
+    "coder_b": "coder_b: VERIFIED CANDIDATE at /tmp/opencollab-coder_b-b16585ff679d37eea4907eba3868a8d4b0ed742735b866d6bf1eec9f57713f99-verified.patch. Apply relative to the common base."
+  },
+  "stage_errors": {},
+  "token_reallocation": null,
+  "host_dispatch_receipts": {
+    "coder_a": "Message queued to aid 1.",
+    "coder_b": "Message queued to aid 2."
+  },
+  "verified_delivery": {
+    "review": {
+      "status": "frozen",
+      "sha256": "9f5d848914b68cbf6edbc0bceb467f7c17cb26125332b3ec54eee7ce34961978"
+    },
+    "attempts": [
+      {
+        "role": "integrator",
+        "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-native-baseline-combined-v1/phone-card/combined/generation/handoff-admission/ed1547fba940e2bcf36ec784471105893c27601dc15e77a8b8cf0b7bf0e1837f/candidate.patch",
+        "sha256": "a172056a53e82ec45b9e22b90dc3b34077af26985c0e5ac56b332930e0a499a0",
+        "original_sha256": "a172056a53e82ec45b9e22b90dc3b34077af26985c0e5ac56b332930e0a499a0",
+        "verification_key": "ed1547fba940e2bcf36ec784471105893c27601dc15e77a8b8cf0b7bf0e1837f",
+        "status": "fail",
+        "removed_paths": [],
+        "evaluation_eligible": true
+      },
+      {
+        "role": "integrator",
+        "rejected": "Handoff rejected by public checks. Verify the failure in your workspace and resubmit the candidate."
+      }
+    ],
+    "saved_commit": null,
+    "final_capture_matches_verification": false,
+    "buffered_notes": [
+      {
+        "role": "coder_a",
+        "summary": "IsPhoneNumber interface contract",
+        "content": "Contract for coder_a's feature:\n\n- dirty_equals/_other.py: new `IsPhoneNumber(DirtyEquals[str])`, `__init__(self, country_code: Optional[str] = None)`; case-insensitive country code; repr `IsPhoneNumber(*)` when None else `IsPhoneNumber('US')` (original casing); equals() accepts only str, US/GB national+international patterns, generic `+cc` fallback for unknown countries.\n- dirty_equals/__init__.py: `from ._other import FunctionCheck, IsJson, IsPhoneNumber, IsUUID` and `'IsPhoneNumber'` added to `__all__` (other section).\n- docs/types/other.md: added `::: dirty_equals.IsPhoneNumber`.\n- New tests: tests/test_phone_number.py (existing tests untouched). No new dependencies (stdlib re only).\n\nIf coder_b also edits the `from ._other import ...` line in __init__.py, merge both names into one import line."
+      },
+      {
+        "role": "coder_b",
+        "summary": "IsCreditCard contract + verification for integrator",
+        "content": "IsCreditCard is implemented and committed (commit 572c81d).\n\nFiles changed:\n- `dirty_equals/_other.py`: new `class IsCreditCard(DirtyEquals[str])` with `__init__(self, issuer: Literal[None, 'Visa', 'Mastercard', 'AmericanExpress'] = None)`, plus module-private `_ISSUER_PREFIXES` and `_luhn_check`.\n- `dirty_equals/__init__.py`: `from ._other import FunctionCheck, IsCreditCard, IsJson, IsUUID` and `'IsCreditCard'` added to `__all__`.\n- `docs/types/other.md`: `::: dirty_equals.IsCreditCard` entry (docstring example is executed by tests/test_docs.py).\n- `tests/test_credit_card.py`: new feature-specific tests (true/false cases, repr, invalid issuer).\n\nBehavior: accepts str or int (bool rejected); strips spaces/hyphens; all digits, length 12-19; Luhn check; optional case-sensitive issuer prefix check (Visa '4', Mastercard 51-55 & 2221-2720, AmericanExpress '34'/'37'). Invalid issuer raises ValueError. Non-str/int returns False.\n\nVerification: `python -m pytest tests -q` \u2192 516 passed. mypy/flake8 not installed in this env.\n\nNo further changes planned; ready for integration."
+      }
+    ],
+    "accepted_artifact": null
+  },
+  "validation_and_recovery": {
+    "final_delivery_status": "unverified_progress",
+    "evaluation_source_role": "integrator",
+    "evaluation_candidate": {
+      "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-native-baseline-combined-v1/phone-card/combined/generation/handoff-admission/749130ba28f260aaccf94c84a884aeb97c974c53c23b3ead0f1b3052ad9bf385/candidate.patch",
+      "sha256": "c1083fb3811da5a9330b42bb4a089422539311639c4753cec4a70ef728c51fd8",
+      "original_sha256": "c1083fb3811da5a9330b42bb4a089422539311639c4753cec4a70ef728c51fd8",
+      "verification_key": "749130ba28f260aaccf94c84a884aeb97c974c53c23b3ead0f1b3052ad9bf385",
+      "status": "pass",
+      "removed_paths": [],
+      "evaluation_eligible": true
+    },
+    "verified_coder_deliveries": {
+      "coder_a": {
+        "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-native-baseline-combined-v1/phone-card/combined/generation/handoff-admission/3ebb17d3a4439b894e750d5f31ac6e729312a1b6a4f51138d5725c397bbbb2f4/candidate.patch",
+        "sha256": "2bc0c406f9ae2d67ca17380c7bda5f552d630514b4b23fa0714e3f1ca9fd4ee4",
+        "original_sha256": "2bc0c406f9ae2d67ca17380c7bda5f552d630514b4b23fa0714e3f1ca9fd4ee4",
+        "verification_key": "3ebb17d3a4439b894e750d5f31ac6e729312a1b6a4f51138d5725c397bbbb2f4",
+        "status": "pass",
+        "removed_paths": [],
+        "evaluation_eligible": true,
+        "remote": "/tmp/opencollab-coder_a-2bc0c406f9ae2d67ca17380c7bda5f552d630514b4b23fa0714e3f1ca9fd4ee4-verified.patch",
+        "delivery_status": "verified"
+      },
+      "coder_b": {
+        "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-native-baseline-combined-v1/phone-card/combined/generation/handoff-admission/c36aa12d639deedfffc2d5fe64ffb6e737c6510233f57180c8881a11d81ba2e9/candidate.patch",
+        "sha256": "b16585ff679d37eea4907eba3868a8d4b0ed742735b866d6bf1eec9f57713f99",
+        "original_sha256": "b16585ff679d37eea4907eba3868a8d4b0ed742735b866d6bf1eec9f57713f99",
+        "verification_key": "c36aa12d639deedfffc2d5fe64ffb6e737c6510233f57180c8881a11d81ba2e9",
+        "status": "pass",
+        "removed_paths": [],
+        "evaluation_eligible": true,
+        "remote": "/tmp/opencollab-coder_b-b16585ff679d37eea4907eba3868a8d4b0ed742735b866d6bf1eec9f57713f99-verified.patch",
+        "delivery_status": "verified"
+      }
+    },
+    "unverified_coder_recovery": {}
+  },
+  "containers": {
+    "integrator": "e7fda4f61ab33f914ab7e7164a8248d6f92402cfacc2d8c12e0c4e0d497d7a8e",
+    "coder_a": "9d37e5bc33ed2ecdad5d741925919c8f49d30a2b6d30120dcd3c9405d64c40ee",
+    "coder_b": "e57fbeb1515ffa53a984b8993238381bdc625ffd97739a3dccf4d90b861d4edf"
+  },
+  "capture_errors": {},
+  "evaluations": [
+    {
+      "feature": 5,
+      "tests_started": true,
+      "passed": false
+    },
+    {
+      "feature": 6,
+      "tests_started": true,
+      "passed": false
+    }
+  ],
+  "diagnostic_evaluations": [],
+  "budget_backend": "opencollab_native",
+  "max_steps_per_seat": 18
+}

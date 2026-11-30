@@ -1,0 +1,228 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214ebdaf0216b8c15f4d434086de047ca2596..70fa5bba427b38945d45d5598fcddb22723fd3e6 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsHash, IsJson, IsRegex, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -67,7 +67,9 @@ __all__ = (
+     'IsInstance',
+     # other
+     'FunctionCheck',
++    'IsHash',
+     'IsJson',
++    'IsRegex',
+     'IsUUID',
+     # strings
+     'IsStr',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..c70bd824796ad007060b795acf3f24936a3aafd7 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,4 +1,5 @@
+ import json
++import re
+ from typing import Any, Callable, TypeVar, overload
+ from uuid import UUID
+ 
+@@ -120,6 +121,80 @@ class IsJson(DirtyEquals[JsonType]):
+             return False
+ 
+ 
++class IsRegex(DirtyEquals[str]):
++    """
++    A class that checks if a value matches a regular expression pattern.
++    """
++
++    def __init__(self, pattern: str, flags: int = 0):
++        r"""
++        Args:
++            pattern: The regular expression pattern to match against.
++            flags: Optional regex flags, e.g. `re.IGNORECASE`.
++
++        ```py title="IsRegex"
++        import re
++        from dirty_equals import IsRegex
++
++        assert 'abc123' == IsRegex(r'^[a-z]+\d+$')
++        assert 'ABC' == IsRegex(r'^[a-z]+$', re.IGNORECASE)
++        assert 'ABC' != IsRegex(r'^[a-z]+$')
++        ```
++        """
++        self.pattern = pattern
++        self.flags = flags
++        self._compiled = re.compile(pattern, flags)
++        if flags:
++            super().__init__(pattern, flags)
++        else:
++            super().__init__(pattern)
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++        return self._compiled.fullmatch(other) is not None
++
++
++class IsHash(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid hash for a given algorithm.
++    """
++
++    _lengths = {
++        'md5': 32,
++        'sha1': 40,
++        'sha224': 56,
++        'sha256': 64,
++        'sha384': 96,
++        'sha512': 128,
++    }
++
++    def __init__(self, algorithm: str):
++        """
++        Args:
++            algorithm: The hash algorithm to check, e.g. `'md5'`, `'sha1'`, `'sha256'`.
++
++        ```py title="IsHash"
++        from dirty_equals import IsHash
++
++        assert 'd41d8cd98f00b204e9800998ecf8427e' == IsHash('md5')
++        assert 'd41d8cd98f00b204e9800998ecf8427e' != IsHash('sha256')
++        ```
++        """
++        try:
++            self.length = self._lengths[algorithm.lower()]
++        except KeyError:
++            raise ValueError(f'Unknown hash algorithm {algorithm!r}') from None
++        super().__init__(algorithm)
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++        if len(other) != self.length:
++            return False
++        return all(c in '0123456789abcdefABCDEF' for c in other)
++
++
+ class FunctionCheck(DirtyEquals[Any]):
+     """
+     Use a function to check if a value "equals" whatever you want to check
+diff --git a/tests/test_is_hash.py b/tests/test_is_hash.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f1921c43efa45042901921e39166e8692eea8ae7
+--- /dev/null
++++ b/tests/test_is_hash.py
+@@ -0,0 +1,41 @@
++import pytest
++
++from dirty_equals import IsHash
++
++
++@pytest.mark.parametrize(
++    'other,algorithm',
++    [
++        ('d41d8cd98f00b204e9800998ecf8427e', 'md5'),
++        ('da39a3ee5e6b4b0d3255bfef95601890afd80709', 'sha1'),
++        ('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'sha256'),
++        ('D41D8CD98F00B204E9800998ECF8427E', 'md5'),
++        ('d41d8cd98f00b204e9800998ecf8427e', 'MD5'),
++    ],
++)
++def test_is_hash_true(other, algorithm):
++    assert other == IsHash(algorithm)
++
++
++@pytest.mark.parametrize(
++    'other,algorithm',
++    [
++        ('d41d8cd98f00b204e9800998ecf8427e', 'sha256'),
++        ('z' * 32, 'md5'),
++        ('d41d8cd98f00b204e9800998ecf8427', 'md5'),
++        (123, 'md5'),
++        (None, 'md5'),
++    ],
++)
++def test_is_hash_false(other, algorithm):
++    assert other != IsHash(algorithm)
++
++
++def test_is_hash_repr():
++    assert repr(IsHash('md5')) == "IsHash('md5')"
++    assert repr(IsHash('SHA256')) == "IsHash('SHA256')"
++
++
++def test_is_hash_unknown_algorithm():
++    with pytest.raises(ValueError):
++        IsHash('nope')
+diff --git a/tests/test_is_regex.py b/tests/test_is_regex.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..d97224a1a5f9dc02e4c79040ae0d885bd8a8265f
+--- /dev/null
++++ b/tests/test_is_regex.py
+@@ -0,0 +1,61 @@
++import re
++
++import pytest
++
++from dirty_equals import IsRegex
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('abc123', IsRegex(r'^[a-z]+\d+$')),
++        ('abc123', IsRegex(r'[a-z]+\d+')),
++        ('ABC', IsRegex(r'^[a-z]+$', re.IGNORECASE)),
++        ('ABC', IsRegex(r'^[a-z]+$', re.IGNORECASE | re.MULTILINE)),
++        ('user@example.com', IsRegex(r'^[\w.]+@[\w.]+\.\w+$')),
++        ('', IsRegex(r'^$')),
++    ],
++)
++def test_is_regex_true(other, dirty):
++    assert other == dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('abc', IsRegex(r'^[a-z]+\d+$')),
++        ('abc123def', IsRegex(r'^[a-z]+\d+$')),
++        ('ABC', IsRegex(r'^[a-z]+$')),
++        (123, IsRegex(r'^\d+$')),
++        (None, IsRegex(r'^$')),
++        (b'abc', IsRegex(r'^abc$')),
++        (['abc'], IsRegex(r'^abc$')),
++    ],
++)
++def test_is_regex_false(other, dirty):
++    assert other != dirty
++
++
++def test_is_regex_repr():
++    assert repr(IsRegex(r'^\d+$')) == "IsRegex('^\\\\d+$')"
++    assert repr(IsRegex(r'^[a-z]+$', re.IGNORECASE)) == "IsRegex('^[a-z]+$', re.IGNORECASE)"
++    assert repr(IsRegex(r'^[a-z]+$', re.IGNORECASE | re.MULTILINE)) == (
++        "IsRegex('^[a-z]+$', re.IGNORECASE|re.MULTILINE)"
++    )
++
++
++def test_is_regex_repr_after_match():
++    dirty = IsRegex(r'^abc$')
++    assert 'abc' == dirty
++    assert repr(dirty) == "'abc'"
++
++
++def test_is_regex_value():
++    dirty = IsRegex(r'^abc$')
++    assert 'abc' == dirty
++    assert dirty.value == 'abc'
++
++
++def test_is_regex_invalid_pattern():
++    with pytest.raises(re.error):
++        IsRegex(r'[unclosed')

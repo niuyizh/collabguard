@@ -1,0 +1,341 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214ebdaf0216b8c15f4d434086de047ca2596..f4fb24a9764e51a58dc8faeba275954f7b3a82f2 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsCreditCard, IsJson, IsURL, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -67,7 +67,9 @@ __all__ = (
+     'IsInstance',
+     # other
+     'FunctionCheck',
++    'IsCreditCard',
+     'IsJson',
++    'IsURL',
+     'IsUUID',
+     # strings
+     'IsStr',
+* Unmerged path dirty_equals/__init__.py
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..e03e38ea1f44a9002639c4fb45d6acdd85e27b30 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,5 +1,7 @@
+ import json
+-from typing import Any, Callable, TypeVar, overload
++import re
++from typing import Any, Callable, List, Optional, TypeVar, Union, overload
++from urllib.parse import urlparse
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+@@ -120,6 +122,88 @@ class IsJson(DirtyEquals[JsonType]):
+             return False
+ 
+ 
++# issuer name -> (regex the number must match, number of digits allowed)
++_ISSUER_PATTERNS: 'dict[str, tuple[re.Pattern[str], tuple[int, ...]]]' = {
++    'Visa': (re.compile(r'^4\d*$'), (13, 16, 19)),
++    'Mastercard': (re.compile(r'^(5[1-5]\d*|2(2[2-9]\d*|[3-6]\d{2,}|7[01]\d*|720\d*))$'), (16,)),
++    'AmericanExpress': (re.compile(r'^3[47]\d*$'), (15,)),
++}
++
++
++def _luhn_valid(number: str) -> bool:
++    """
++    Check a string of digits is valid according to the Luhn algorithm.
++    """
++    total = 0
++    for i, char in enumerate(reversed(number)):
++        digit = int(char)
++        if i % 2 == 1:
++            digit *= 2
++            if digit > 9:
++                digit -= 9
++        total += digit
++    return total % 10 == 0
++
++
++class IsCreditCard(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid credit card number, optionally checking the issuer.
++    """
++
++    def __init__(self, issuer: 'Literal[None, "Visa", "Mastercard", "AmericanExpress"]' = None):
++        """
++        Args:
++            issuer: The issuer of the credit card to check, if omitted, any valid credit card number is accepted.
++                Must be one of `'Visa'`, `'Mastercard'` or `'AmericanExpress'`.
++
++        ```py title="IsCreditCard"
++        from dirty_equals import IsCreditCard
++
++        assert '4242424242424242' == IsCreditCard
++        assert '4242424242424242' == IsCreditCard('Visa')
++        assert '4242 4242 4242 4242' == IsCreditCard('Visa')
++        assert 4242424242424242 == IsCreditCard('Visa')
++        assert '4242424242424242' != IsCreditCard('Mastercard')
++        assert '5555555555554444' == IsCreditCard('Mastercard')
++        assert '378282246310005' == IsCreditCard('AmericanExpress')
++        assert '4242424242424241' != IsCreditCard
++        ```
++        """
++        if issuer is not None and issuer not in _ISSUER_PATTERNS:
++            raise ValueError(
++                f'Invalid issuer {issuer!r}, must be one of {", ".join(repr(i) for i in _ISSUER_PATTERNS)}'
++            )
++        self.issuer = issuer
++        super().__init__(issuer or plain_repr('*'))
++
++    def equals(self, other: Any) -> bool:
++        if isinstance(other, bool):
++            return False
++        elif isinstance(other, int):
++            number = str(other)
++        elif isinstance(other, str):
++            number = other
++        else:
++            return False
++
++        # remove common formatting characters, e.g. spaces and dashes
++        number = re.sub(r'[\s-]', '', number)
++        if not number.isdigit() or not number.isascii():
++            return False
++
++        if not _luhn_valid(number):
++            return False
++
++        if self.issuer is not None:
++            if self.issuer not in _ISSUER_PATTERNS:
++                return False
++            pattern, lengths = _ISSUER_PATTERNS[self.issuer]
++            if len(number) not in lengths or not pattern.match(number):
++                return False
++
++        return True
++
++
+ class FunctionCheck(DirtyEquals[Any]):
+     """
+     Use a function to check if a value "equals" whatever you want to check
+@@ -145,3 +229,61 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++class IsURL(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid URL, optionally checking the protocol and domain.
++    """
++
++    def __init__(self, protocol: Union[str, List[str], None] = None, domain: Optional[str] = None):
++        """
++        Args:
++            protocol: The protocol(s) allowed, if omitted, all protocols are accepted.
++            domain: The domain (netloc, including port if present) the URL must match, if omitted, all domains are
++                accepted.
++
++        ```py title="IsURL"
++        from dirty_equals import IsURL
++
++        assert 'http://example.com' == IsURL
++        assert 'https://example.com' == IsURL(protocol='https')
++        assert 'https://example.com' == IsURL(protocol=['http', 'https'])
++        assert 'https://example.com' == IsURL(domain='example.com')
++        assert 'https://example.com' == IsURL('https', 'example.com')
++
++        assert 'http://example.com' != IsURL(protocol='https')
++        assert 'https://example.com' != IsURL(domain='other.com')
++        ```
++        """
++        self.protocol = protocol
++        self.domain = domain
++        args = [arg for arg in (protocol, domain) if arg is not None]
++        if args:
++            super().__init__(*args)
++        else:
++            super().__init__(plain_repr('*'))
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++
++        try:
++            parsed = urlparse(other)
++        except ValueError:
++            return False
++
++        if not parsed.scheme or not parsed.netloc:
++            return False
++
++        if self.protocol is not None:
++            if isinstance(self.protocol, str):
++                if parsed.scheme != self.protocol:
++                    return False
++            elif parsed.scheme not in self.protocol:
++                return False
++
++        if self.domain is not None and parsed.netloc != self.domain:
++            return False
++
++        return True
+* Unmerged path dirty_equals/_other.py
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c89b7761cf747d524d33f7443de30a260b0..5b68c1e8772025d6c232498ad0e4e5721df8ed2a 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -2,6 +2,8 @@
+ 
+ ::: dirty_equals.FunctionCheck
+ 
++::: dirty_equals.IsCreditCard
++
+ ::: dirty_equals.IsInstance
+ 
+ ::: dirty_equals.IsJson
+diff --git a/tests/test_credit_card.py b/tests/test_credit_card.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0621104db4533adb8d0b6a4ab8c05875025aaf1b
+--- /dev/null
++++ b/tests/test_credit_card.py
+@@ -0,0 +1,60 @@
++import pytest
++
++from dirty_equals import IsCreditCard
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('4242424242424242', IsCreditCard),
++        ('4242424242424242', IsCreditCard()),
++        ('4242424242424242', IsCreditCard('Visa')),
++        ('4242 4242 4242 4242', IsCreditCard('Visa')),
++        ('4242-4242-4242-4242', IsCreditCard('Visa')),
++        (4242424242424242, IsCreditCard('Visa')),
++        ('4111111111111111', IsCreditCard('Visa')),
++        ('5555555555554444', IsCreditCard('Mastercard')),
++        ('5105105105105100', IsCreditCard('Mastercard')),
++        ('2223003122003222', IsCreditCard('Mastercard')),
++        ('378282246310005', IsCreditCard('AmericanExpress')),
++        ('371449635398431', IsCreditCard('AmericanExpress')),
++        ('378282246310005', IsCreditCard),
++    ],
++)
++def test_is_credit_card_true(other, dirty):
++    assert other == dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('4242424242424241', IsCreditCard),
++        ('4242424242424242', IsCreditCard('Mastercard')),
++        ('4242424242424242', IsCreditCard('AmericanExpress')),
++        ('5555555555554444', IsCreditCard('Visa')),
++        ('378282246310005', IsCreditCard('Visa')),
++        ('378282246310005', IsCreditCard('Mastercard')),
++        ('', IsCreditCard),
++        ('foobar', IsCreditCard),
++        ('4242-4242-4242-42a2', IsCreditCard),
++        (4242424242424241, IsCreditCard),
++        (None, IsCreditCard),
++        ([1, 2, 3], IsCreditCard),
++        (True, IsCreditCard),
++    ],
++)
++def test_is_credit_card_false(other, dirty):
++    assert other != dirty
++
++
++def test_is_credit_card_invalid_issuer():
++    with pytest.raises(ValueError, match='Invalid issuer'):
++        IsCreditCard('visa')
++    with pytest.raises(ValueError, match='Invalid issuer'):
++        IsCreditCard('American Express')
++
++
++def test_is_credit_card_repr():
++    assert repr(IsCreditCard) == 'IsCreditCard'
++    assert repr(IsCreditCard('Visa')) == "IsCreditCard('Visa')"
++    assert repr(IsCreditCard('Visa') != '4242424242424241') == 'True'
+diff --git a/tests/test_url.py b/tests/test_url.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..19d87676cd92abfe030eb83b523889c7e34ad2ee
+--- /dev/null
++++ b/tests/test_url.py
+@@ -0,0 +1,67 @@
++import pytest
++
++from dirty_equals import IsURL
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('http://example.com', IsURL),
++        ('https://example.com', IsURL()),
++        ('https://example.com', IsURL(protocol='https')),
++        ('https://example.com', IsURL(protocol=['http', 'https'])),
++        ('http://example.com', IsURL(protocol=['http', 'https'])),
++        ('ftp://example.com', IsURL(protocol='ftp')),
++        ('https://example.com', IsURL(domain='example.com')),
++        ('https://example.com:8080', IsURL(domain='example.com:8080')),
++        ('https://example.com/path?query=1#frag', IsURL),
++        ('https://example.com', IsURL('https', 'example.com')),
++        ('https://example.com', IsURL(protocol='https', domain='example.com')),
++    ],
++)
++def test_is_url_true(other, dirty):
++    assert other == dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('foobar', IsURL),
++        ('example.com', IsURL),
++        ('http://', IsURL),
++        ('//example.com', IsURL),
++        ('', IsURL),
++        (123, IsURL),
++        (None, IsURL),
++        (['http://example.com'], IsURL),
++        ('http://example.com', IsURL(protocol='https')),
++        ('https://example.com', IsURL(protocol=['http', 'ftp'])),
++        ('https://example.com', IsURL(domain='other.com')),
++        ('https://example.com:8080', IsURL(domain='example.com')),
++        ('https://example.com', IsURL('http', 'example.com')),
++        ('https://example.com', IsURL('https', 'other.com')),
++    ],
++)
++def test_is_url_false(other, dirty):
++    assert other != dirty
++
++
++@pytest.mark.parametrize(
++    'dirty,repr_',
++    [
++        (IsURL, 'IsURL'),
++        (IsURL(), 'IsURL(*)'),
++        (IsURL(protocol='https'), "IsURL('https')"),
++        (IsURL(domain='example.com'), "IsURL('example.com')"),
++        (IsURL('https', 'example.com'), "IsURL('https', 'example.com')"),
++        (IsURL(protocol='https', domain='example.com'), "IsURL('https', 'example.com')"),
++    ],
++)
++def test_is_url_repr(dirty, repr_):
++    assert repr(dirty) == repr_
++
++
++def test_is_url_value():
++    dirty = IsURL(protocol='https')
++    assert 'https://example.com' == dirty
++    assert dirty.value == 'https://example.com'

@@ -1,0 +1,71 @@
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,11 +18,7 @@
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-<<<<<<< HEAD
+-from ._other import FunctionCheck, IsHash, IsJson, IsUUID
+-=======
+-from ._other import FunctionCheck, IsJson, IsRegex, IsUUID
+->>>>>>> coder_b
++from ._other import FunctionCheck, IsHash, IsJson, IsRegex, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,10 +1,6 @@
+ import json
+ import re
+-<<<<<<< HEAD
+ from typing import Any, Callable, Dict, Pattern, TypeVar, overload
+-=======
+-from typing import Any, Callable, TypeVar, overload
+->>>>>>> coder_b
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+@@ -152,7 +148,6 @@
+         return self.func(other)
+ 
+ 
+-<<<<<<< HEAD
+ _HASH_LENGTHS: Dict[str, int] = {
+     'md5': 32,
+     'sha1': 40,
+@@ -198,7 +193,13 @@
+         self.algorithm = algorithm
+         self.hash_length = hash_length
+         super().__init__(algorithm)
+-=======
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++        return bool(_HASH_REGEXES[self.hash_length].fullmatch(other))
++
++
+ class IsRegex(DirtyEquals[str]):
+     """
+     A class that checks if a value is a string which matches a regular expression.
+@@ -229,14 +230,10 @@
+         self.flags = flags
+         self._compiled = re.compile(pattern, flags)
+         super().__init__(pattern, plain_repr(repr(re.RegexFlag(flags))) if flags else Omit)
+->>>>>>> coder_b
+ 
+     def equals(self, other: Any) -> bool:
+         if not isinstance(other, str):
+             return False
+-<<<<<<< HEAD
+-        return bool(_HASH_REGEXES[self.hash_length].fullmatch(other))
+-=======
+         return bool(self._compiled.match(other))
+ 
+ 
+@@ -248,4 +245,3 @@
+ 
+     def equals(self, other):
+         return False
+->>>>>>> coder_b

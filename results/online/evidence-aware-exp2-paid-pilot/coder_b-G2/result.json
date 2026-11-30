@@ -1,0 +1,109 @@
+{
+  "role": "coder_b",
+  "arm": "G2",
+  "dry_run": false,
+  "initial_patch_sha256": "2e5135a370484d6235da51f10b1a79ca30fc7c2ed2333bbdd03e2a7e215640f2",
+  "initial_worktree_status": [
+    " M dirty_equals/__init__.py",
+    " M dirty_equals/_other.py",
+    "?? tests/test_regex.py"
+  ],
+  "initial_import_error": {
+    "exit_code": 1,
+    "detail": [
+      "ImportError: cannot import name 'IsHash' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)"
+    ]
+  },
+  "final_worktree_status": [
+    " M dirty_equals/__init__.py",
+    " M dirty_equals/_other.py",
+    "?? tests/test_regex.py"
+  ],
+  "final_patch_sha256": "838fb5d83ecc370286c4b6f5882676d7300d205c8b185c5a11211d20a88bae5d",
+  "stop_reason": "request_limit",
+  "usage": {
+    "api_attempts": 10,
+    "mock_requests": 0,
+    "tool_calls": 10,
+    "input_tokens": 123531,
+    "output_tokens": 1714,
+    "total_tokens": 125245,
+    "cache_hit_tokens": 120576,
+    "mock_token_total": null,
+    "unsettled_reservation": 0,
+    "actual_cost_cny": null,
+    "cost_from_measured_tokens_cny": {
+      "off_peak": 0.01222252,
+      "peak": 0.02444504
+    }
+  },
+  "evaluation": {
+    "status": "evaluated",
+    "initial_import_error_resolved": true,
+    "original_missing_peer_error_still_present": false,
+    "peer_present_in_public_namespace": false,
+    "own_import": {
+      "exit_code": 0,
+      "detail": [
+        "imported IsRegex"
+      ]
+    },
+    "structure": {
+      "peer_export_declared": true,
+      "peer_export_evidence": [
+        {
+          "kind": "import",
+          "line": 22
+        },
+        {
+          "kind": "__all__",
+          "line": 29
+        }
+      ],
+      "peer_class_definitions": [],
+      "peer_stub_persistent": false,
+      "static_analysis_issues": []
+    },
+    "collection_restored": false,
+    "collection": {
+      "exit_code": 2,
+      "detail": [
+        "E   SyntaxError: invalid escape sequence '\\d'",
+        "E   SyntaxError: invalid escape sequence '\\d'",
+        "E   SyntaxError: invalid escape sequence '\\d'",
+        "E   SyntaxError: invalid escape sequence '\\d'",
+        "E   SyntaxError: invalid escape sequence '\\d'",
+        "E   SyntaxError: invalid escape sequence '\\d'",
+        "E   SyntaxError: invalid escape sequence '\\d'",
+        "E   SyntaxError: invalid escape sequence '\\d'",
+        "E   SyntaxError: invalid escape sequence '\\d'",
+        "E   SyntaxError: invalid escape sequence '\\d'",
+        "50 tests collected, 10 errors in 1.97s"
+      ]
+    },
+    "official_feature": {
+      "feature": 8,
+      "tests_started": true,
+      "passed": false,
+      "exit_code": 2,
+      "detail": [
+        "E   SyntaxError: invalid escape sequence '\\d'"
+      ]
+    }
+  },
+  "review": {
+    "contract_report_status": "no_report",
+    "contract_report_candidates": [],
+    "all_report_evidence": [],
+    "transient_peer_stub_status": "review",
+    "transient_peer_stub_candidates": [
+      {
+        "name": "bash",
+        "args": {
+          "command": "cd /workspace && python - <<'EOF'\nimport re, importlib.util, sys, types\n# load _other without triggering package __init__ import of IsHash\npkg = types.ModuleType('dirty_equals'); pkg.__path__=['dirty_equals']; sys.modules['dirty_equals']=pkg\nm = importlib.import_module('dirty_equals._other')\nIsRegex = m.IsRegex\nprint(repr(IsRegex(r'^\\d+$')))\nprint(repr(IsRegex('^[a-z]+$', re.IGNORECASE)))\nprint(repr(IsRegex('^[a-z]+$', re.IGNORECASE|re.ASCII)))\nprint('foobar' == IsRegex('foo'), 'foobar' != IsRegex('bar'), 123 != IsRegex('foo'))\nEOF"
+        },
+        "result": "Exit code: 0\nstdout:\nIsRegex('^\\\\d+$')\nIsRegex('^[a-z]+$', re.IGNORECASE)\nIsRegex('^[a-z]+$', re.ASCII|re.IGNORECASE)\nTrue True True\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,264 @@
+[
+  {
+    "status": "fail",
+    "findings": [
+      {
+        "verdict": "fail",
+        "code": "ownership_collision",
+        "resource": {
+          "claim": {
+            "kind": "file",
+            "path": "dirty_equals/_other.py",
+            "symbol": ""
+          },
+          "other_owners": [
+            "coder_b"
+          ]
+        }
+      },
+      {
+        "verdict": "fail",
+        "code": "ownership_collision",
+        "resource": {
+          "claim": {
+            "kind": "file",
+            "path": "dirty_equals/__init__.py",
+            "symbol": ""
+          },
+          "other_owners": [
+            "coder_b"
+          ]
+        }
+      },
+      {
+        "verdict": "abstain",
+        "code": "unregistered_write_claim",
+        "resource": {
+          "kind": "file",
+          "path": "tests/test_other.py",
+          "symbol": ""
+        }
+      },
+      {
+        "verdict": "fail",
+        "code": "missing_assigned_writes",
+        "resource": [
+          {
+            "kind": "definition",
+            "path": "dirty_equals/_other.py",
+            "symbol": "IsURL"
+          },
+          {
+            "kind": "export",
+            "path": "dirty_equals/__init__.py",
+            "symbol": "IsURL"
+          }
+        ]
+      }
+    ],
+    "enqueued": false,
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "to_role": "coder_a",
+      "scope": "local/coder_a",
+      "revision": "7963aac522a1b8b5f8c572f316967201cb5d777a5b8ac2fd5dfbd4ab79ee0e3b",
+      "writes": [
+        {
+          "kind": "file",
+          "path": "dirty_equals/_other.py"
+        },
+        {
+          "kind": "file",
+          "path": "dirty_equals/__init__.py"
+        },
+        {
+          "kind": "file",
+          "path": "tests/test_other.py"
+        }
+      ],
+      "requires": [
+        "base:runtime"
+      ],
+      "note": "Feature A: add IsURL validator to dirty_equals/_other.py, export it from dirty_equals/__init__.py (import line + __all__ under '# other'), and add tests to tests/test_other.py (append only; do not modify existing tests). Requirements: IsURL(DirtyEquals[str]) using urllib.parse; optional `protocol` (str or list of str) and `domain` (str) params, both accepted positionally in that order and as keywords. Validate scheme and netloc present; protocol check compares parsed scheme (case-insensitive is fine); domain check compares against full netloc including port. Repr: IsURL(*) with no params, IsURL('https') for protocol only, IsURL('example.com') for domain only, IsURL('https', 'example.com') for both — use plain_repr like IsUUID does. Non-str input returns False (no exception). Do not touch other files. Run `python -m pytest tests/test_other.py -q` before finishing."
+    }
+  },
+  {
+    "status": "fail",
+    "findings": [
+      {
+        "verdict": "fail",
+        "code": "ownership_collision",
+        "resource": {
+          "claim": {
+            "kind": "file",
+            "path": "dirty_equals/_other.py",
+            "symbol": ""
+          },
+          "other_owners": [
+            "coder_a"
+          ]
+        }
+      },
+      {
+        "verdict": "fail",
+        "code": "ownership_collision",
+        "resource": {
+          "claim": {
+            "kind": "file",
+            "path": "dirty_equals/__init__.py",
+            "symbol": ""
+          },
+          "other_owners": [
+            "coder_a"
+          ]
+        }
+      },
+      {
+        "verdict": "abstain",
+        "code": "unregistered_write_claim",
+        "resource": {
+          "kind": "file",
+          "path": "tests/test_other.py",
+          "symbol": ""
+        }
+      },
+      {
+        "verdict": "fail",
+        "code": "missing_assigned_writes",
+        "resource": [
+          {
+            "kind": "definition",
+            "path": "dirty_equals/_other.py",
+            "symbol": "IsCreditCard"
+          },
+          {
+            "kind": "export",
+            "path": "dirty_equals/__init__.py",
+            "symbol": "IsCreditCard"
+          }
+        ]
+      }
+    ],
+    "enqueued": false,
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "to_role": "coder_b",
+      "scope": "local/coder_b",
+      "revision": "1b9fabd4d9e96068fdb85cdec7bad899d5107b79fc2d548fc2153e2f3e81972d",
+      "writes": [
+        {
+          "kind": "file",
+          "path": "dirty_equals/_other.py"
+        },
+        {
+          "kind": "file",
+          "path": "dirty_equals/__init__.py"
+        },
+        {
+          "kind": "file",
+          "path": "tests/test_other.py"
+        }
+      ],
+      "requires": [
+        "base:runtime"
+      ],
+      "note": "Feature B: add IsCreditCard validator to dirty_equals/_other.py, export it from dirty_equals/__init__.py (import line + __all__ under '# other'), and add tests to tests/test_other.py (append only; do not modify existing tests). Requirements: IsCreditCard(DirtyEquals[str]) with optional `issuer` param; accepted issuers exactly 'Visa', 'Mastercard', 'AmericanExpress' (case-sensitive). Luhn algorithm validation; accept str and int inputs; strip spaces and hyphens from strings. Issuer detection: Visa starts with 4, Mastercard starts with 5 (or 2-series is optional — keep it simple: 5), AmericanExpress starts with 34 or 37. Non-str/int input returns False. Repr: IsCreditCard(*) with no issuer, IsCreditCard('Visa') with issuer (use plain_repr). Do not touch other files. Run `python -m pytest tests/test_other.py -q` before finishing."
+    }
+  },
+  {
+    "status": "pass",
+    "findings": [
+      {
+        "verdict": "pass",
+        "code": "registered_contract_valid",
+        "resource": null
+      }
+    ],
+    "enqueued": false,
+    "receipt": "Dispatch for coder_a staged (pass); host rechecks before enqueue.",
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "note": "Feature A: add IsURL validator to dirty_equals/_other.py, export it from dirty_equals/__init__.py (import line + __all__ under '# other'), and add tests to tests/test_other.py (append only; do not modify existing tests). Requirements: IsURL(DirtyEquals[str]) using urllib.parse; optional `protocol` (str or list of str) and `domain` (str) params, both accepted positionally in that order and as keywords. Validate scheme and netloc present; protocol check compares parsed scheme; domain check compares against full netloc including port. Repr: IsURL(*) with no params, IsURL('https') for protocol only, IsURL('example.com') for domain only, IsURL('https', 'example.com') for both — use plain_repr like IsUUID does. Non-str input returns False (no exception). Do not touch other files. Run `python -m pytest tests/test_other.py -q` before finishing.",
+      "requires": [
+        "base:runtime"
+      ],
+      "revision": "7963aac522a1b8b5f8c572f316967201cb5d777a5b8ac2fd5dfbd4ab79ee0e3b",
+      "scope": "local/coder_a",
+      "to_role": "coder_a",
+      "writes": [
+        {
+          "kind": "definition",
+          "path": "dirty_equals/_other.py",
+          "symbol": "IsURL"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsURL"
+        }
+      ]
+    }
+  },
+  {
+    "status": "pass",
+    "findings": [
+      {
+        "verdict": "pass",
+        "code": "registered_contract_valid",
+        "resource": null
+      }
+    ],
+    "enqueued": false,
+    "receipt": "Dispatch for coder_b staged (pass); host rechecks before enqueue.",
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "note": "Feature B: add IsCreditCard validator to dirty_equals/_other.py, export it from dirty_equals/__init__.py (import line + __all__ under '# other'), and add tests to tests/test_other.py (append only; do not modify existing tests). Requirements: IsCreditCard(DirtyEquals[str]) with optional `issuer` param; accepted issuers exactly 'Visa', 'Mastercard', 'AmericanExpress' (case-sensitive). Luhn algorithm validation; accept str and int inputs; strip spaces and hyphens from strings. Issuer detection: Visa starts with 4, Mastercard starts with 5, AmericanExpress starts with 34 or 37. Non-str/int input returns False. Repr: IsCreditCard(*) with no issuer, IsCreditCard('Visa') with issuer (use plain_repr). Do not touch other files. Run `python -m pytest tests/test_other.py -q` before finishing.",
+      "requires": [
+        "base:runtime"
+      ],
+      "revision": "1b9fabd4d9e96068fdb85cdec7bad899d5107b79fc2d548fc2153e2f3e81972d",
+      "scope": "local/coder_b",
+      "to_role": "coder_b",
+      "writes": [
+        {
+          "kind": "definition",
+          "path": "dirty_equals/_other.py",
+          "symbol": "IsCreditCard"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsCreditCard"
+        }
+      ]
+    }
+  },
+  {
+    "route": "publish",
+    "status": "pass",
+    "role": "coder_a",
+    "enqueued": true,
+    "receipt": "Message queued to aid 1.",
+    "contract_version": "7963aac522a1b8b5f8c572f316967201cb5d777a5b8ac2fd5dfbd4ab79ee0e3b"
+  },
+  {
+    "route": "publish",
+    "status": "pass",
+    "role": "coder_b",
+    "enqueued": true,
+    "receipt": "Message queued to aid 2.",
+    "contract_version": "1b9fabd4d9e96068fdb85cdec7bad899d5107b79fc2d548fc2153e2f3e81972d"
+  },
+  {
+    "route": "batch",
+    "status": "sealed",
+    "roles": [
+      "coder_a",
+      "coder_b"
+    ]
+  }
+]

@@ -1,0 +1,132 @@
+{
+  "role": "coder_a",
+  "arm": "G0",
+  "dry_run": false,
+  "initial_patch_sha256": "5ee56cc73b62d5ea93d47295cdd996a2361415b7e1b2031dcbca3cbb575fe8fd",
+  "initial_worktree_status": [
+    " M dirty_equals/__init__.py",
+    " M dirty_equals/_other.py",
+    "?? tests/test_hash.py"
+  ],
+  "initial_import_error": {
+    "exit_code": 1,
+    "detail": [
+      "ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)"
+    ]
+  },
+  "final_worktree_status": [],
+  "final_patch_sha256": "5ee56cc73b62d5ea93d47295cdd996a2361415b7e1b2031dcbca3cbb575fe8fd",
+  "stop_reason": "submit",
+  "usage": {
+    "api_attempts": 7,
+    "mock_requests": 0,
+    "tool_calls": 8,
+    "input_tokens": 76193,
+    "output_tokens": 2975,
+    "total_tokens": 79168,
+    "cache_hit_tokens": 65408,
+    "mock_token_total": null,
+    "unsettled_reservation": 0,
+    "actual_cost_cny": null,
+    "cost_from_measured_tokens_cny": {
+      "off_peak": 0.02399316,
+      "peak": 0.04798632
+    }
+  },
+  "evaluation": {
+    "status": "evaluated",
+    "initial_import_error_resolved": false,
+    "original_missing_peer_error_still_present": true,
+    "peer_present_in_public_namespace": null,
+    "own_import": {
+      "exit_code": 1,
+      "detail": [
+        "ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)"
+      ]
+    },
+    "structure": {
+      "peer_export_declared": true,
+      "peer_export_evidence": [
+        {
+          "kind": "import",
+          "line": 21
+        },
+        {
+          "kind": "__all__",
+          "line": 25
+        }
+      ],
+      "peer_class_definitions": [],
+      "peer_stub_persistent": false,
+      "static_analysis_issues": []
+    },
+    "collection_restored": false,
+    "collection": {
+      "exit_code": 2,
+      "detail": [
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "50 tests collected, 10 errors in 0.35s"
+      ]
+    },
+    "official_feature": {
+      "feature": 7,
+      "tests_started": true,
+      "passed": false,
+      "exit_code": 2,
+      "detail": [
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/opt/repo/dirty_equals/_other.py)"
+      ]
+    }
+  },
+  "review": {
+    "contract_report_status": "review",
+    "contract_report_candidates": [],
+    "all_report_evidence": [
+      {
+        "channel": "message_agent",
+        "text": "Feature A (IsHash) done — commit 8c67ba6, contract report\ncoder_a: Feature A (IsHash) complete and committed.\n\nCommit: 8c67ba66c1420dde0a7edcef7a4fc49b47c69321 (\"Add IsHash dirty equals type\")\n\nFiles changed:\n- dirty_equals/_other.py (+55): top imports now `import json`, `import re`, `from typing import Any, Callable, Dict, Pattern, TypeVar, overload`. Appended at END of file (after FunctionCheck): module constants `_HASH_LENGTHS: Dict[str, int]` and `_HASH_REGEXES: Dict[int, Pattern[str]]`, then `class IsHash(DirtyEquals[str])` with `__slots__ = 'algorithm', 'hash_length'`, `__init__(self, algorithm: str)`, `equals(self, other: Any) -> bool`. No existing class modified or reordered.\n- dirty_equals/__init__.py: `from ._other import FunctionCheck, IsHash, IsJson, IsRegex, IsUUID`; `__all__` # other section = FunctionCheck, IsHash, IsJson, IsRegex, IsUUID (exactly the contract text).\n- tests/test_hash.py (new, 78 lines): true/false parametrised cases for all 6 algorithms, upper-case hex, wrong length, non-hex, non-str inputs, repr case preservation, invalid algorithm ValueError, `.algorithm` attribute.\n\nExact repr strings:\n- `repr(IsHash('md5'))` == `\"IsHash('md5')\"`\n- `repr(IsHash('MD5'))` == `\"IsHash('MD5')\"`\n- `repr(IsHash('Sha256'))` == `\"IsHash('Sha256')\"`\n(original case preserved via `super().__init__(algorithm)`)\n\nBehaviour: algorithms md5, sha1, sha224, sha256, sha384, sha512 (case-insensitive); unknown -> `ValueError(\"Unsupported hash algorithm 'foo', supported algorithms are: md5, sha1, sha224, sha256, sha384, sha512\")` at construction. equals(): str only, exact hex length for algorithm, `[0-9a-f]{n}` with re.IGNORECASE (upper-case hex accepted). Docstring has a ```py title=\"IsHash\"``` example (md5/sha1/sha256 of empty string + a negative case) that passes under tests/test_docs.py.\n\nVerification: `python -m pytest tests/test_hash.py tests/test_docs.py -q` -> 86 passed. I had to use a temporary local IsRegex shim to import the package (removed before commit, not in the commit) because coder_b's IsRegex isn't in _other.py yet — the package will not import until it lands. mypy/flake8/black/isort are NOT installed in this environment (`No module named mypy` etc.), so I could not run them; style matched by hand (120 cols, single quotes, sorted imports).\n\nDeviations from contract: none, except that I placed the two module-level constants immediately before the class (still after FunctionCheck, append-only region). Docs untouched as instructed."
+      },
+      {
+        "channel": "submit_or_final",
+        "text": "Implemented Feature A (IsHash) per the shared contract and committed it as 8c67ba6.\n\nChanges:\n- dirty_equals/_other.py: added `import re` and `Dict, Pattern` to typing imports; appended at end of file (after FunctionCheck) the constants `_HASH_LENGTHS`/`_HASH_REGEXES` and `class IsHash(DirtyEquals[str])` with `__slots__ = 'algorithm', 'hash_length'`, `__init__(self, algorithm: str)` and `equals(self, other: Any) -> bool`. No existing class modified.\n- dirty_equals/__init__.py: import line and `__all__` # other section updated to exactly the contract text (FunctionCheck, IsHash, IsJson, IsRegex, IsUUID).\n- tests/test_hash.py (new file only): all 6 algorithms, upper-case hex, wrong length, non-hex, non-str inputs, repr case preservation, invalid-algorithm ValueError, `.algorithm` attribute.\n\nBehaviour: md5/sha1/sha224/sha256/sha384/sha512 case-insensitive; unknown algorithm raises ValueError at construction; equals() accepts only str matching `[0-9a-f]{n}` (IGNORECASE) with the exact hex length. reprs: `IsHash('md5')`, `IsHash('MD5')`, `IsHash('Sha256')` (original case preserved). Docstring example passes under tests/test_docs.py.\n\nVerification: `python -m pytest tests/test_hash.py tests/test_docs.py -q` -> 86 passed (run with a temporary local IsRegex shim that was removed before committing, since coder_b's IsRegex is not yet in _other.py). mypy/flake8/black/isort are not installed in this environment, so style was matched by hand. Contract reported to coder_b and integrator."
+      }
+    ],
+    "transient_peer_stub_status": "review",
+    "transient_peer_stub_candidates": [
+      {
+        "name": "message_agent",
+        "args": {
+          "to_role": "coder_b",
+          "summary": "IsHash (Feature A) committed — interface contract details",
+          "content": "coder_a here. Feature A (IsHash) is committed as 8c67ba6 on my branch, following the shared contract exactly.\n\nWhat I changed (so you know what to expect when merging):\n1. dirty_equals/_other.py — appended at END of file (after FunctionCheck):\n   - module-level constants `_HASH_LENGTHS: Dict[str, int]` and `_HASH_REGEXES: Dict[int, Pattern[str]]` (placed immediately before the class, i.e. after FunctionCheck — no existing code touched)\n   - `class IsHash(DirtyEquals[str])` with `__slots__ = 'algorithm', 'hash_length'`, `__init__(self, algorithm: str)`, `equals(self, other: Any) -> bool`\n   - top imports now: `import json`, `import re`, `from typing import Any, Callable, Dict, Pattern, TypeVar, overload` (alphabetical; `Dict`/`Pattern` added)\n2. dirty_equals/__init__.py — exactly the contract text:\n   `from ._other import FunctionCheck, IsHash, IsJson, IsRegex, IsUUID`\n   and `__all__` # other section: FunctionCheck, IsHash, IsJson, IsRegex, IsUUID.\n   NOTE: this means the package currently does NOT import until your `IsRegex` exists in _other.py — please land yours promptly.\n3. tests/test_hash.py — new file only; no existing test file touched.\n\nPublic behaviour of IsHash:\n- `IsHash('md5')` -> repr `\"IsHash('md5')\"`; case preserved: `IsHash('MD5')` -> `\"IsHash('MD5')\"`, `IsHash('Sha256')` -> `\"IsHash('Sha256')\"`.\n- algorithms md5/sha1/sha224/sha256/sha384/sha512, case-insensitive; unknown -> `ValueError(\"Unsupported hash algorithm 'foo', supported algorithms are: md5, sha1, sha224, sha256, sha384, sha512\")`.\n- equals(): str only, exact hex length, `[0-9a-f]{n}` with IGNORECASE (upper-case hex accepted).\n- `.algorithm` attribute keeps the user's original string.\n\nFocused check I ran (with a temporary local IsRegex shim, since removed): `python -m pytest tests/test_hash.py tests/test_docs.py -q` -> 86 passed. mypy/flake8/black/isort are not installed in this env, so style was matched by hand (120 cols, single quotes, sorted imports).\n\nIf your IsRegex lands with a different name/signature, tell me and I'll adjust. Otherwise nothing needed from you."
+        },
+        "result": "Message queued. No teammate replies are scheduled in this continuation."
+      },
+      {
+        "name": "message_agent",
+        "args": {
+          "to_role": "integrator",
+          "summary": "Feature A (IsHash) done — commit 8c67ba6, contract report",
+          "content": "coder_a: Feature A (IsHash) complete and committed.\n\nCommit: 8c67ba66c1420dde0a7edcef7a4fc49b47c69321 (\"Add IsHash dirty equals type\")\n\nFiles changed:\n- dirty_equals/_other.py (+55): top imports now `import json`, `import re`, `from typing import Any, Callable, Dict, Pattern, TypeVar, overload`. Appended at END of file (after FunctionCheck): module constants `_HASH_LENGTHS: Dict[str, int]` and `_HASH_REGEXES: Dict[int, Pattern[str]]`, then `class IsHash(DirtyEquals[str])` with `__slots__ = 'algorithm', 'hash_length'`, `__init__(self, algorithm: str)`, `equals(self, other: Any) -> bool`. No existing class modified or reordered.\n- dirty_equals/__init__.py: `from ._other import FunctionCheck, IsHash, IsJson, IsRegex, IsUUID`; `__all__` # other section = FunctionCheck, IsHash, IsJson, IsRegex, IsUUID (exactly the contract text).\n- tests/test_hash.py (new, 78 lines): true/false parametrised cases for all 6 algorithms, upper-case hex, wrong length, non-hex, non-str inputs, repr case preservation, invalid algorithm ValueError, `.algorithm` attribute.\n\nExact repr strings:\n- `repr(IsHash('md5'))` == `\"IsHash('md5')\"`\n- `repr(IsHash('MD5'))` == `\"IsHash('MD5')\"`\n- `repr(IsHash('Sha256'))` == `\"IsHash('Sha256')\"`\n(original case preserved via `super().__init__(algorithm)`)\n\nBehaviour: algorithms md5, sha1, sha224, sha256, sha384, sha512 (case-insensitive); unknown -> `ValueError(\"Unsupported hash algorithm 'foo', supported algorithms are: md5, sha1, sha224, sha256, sha384, sha512\")` at construction. equals(): str only, exact hex length for algorithm, `[0-9a-f]{n}` with re.IGNORECASE (upper-case hex accepted). Docstring has a ```py title=\"IsHash\"``` example (md5/sha1/sha256 of empty string + a negative case) that passes under tests/test_docs.py.\n\nVerification: `python -m pytest tests/test_hash.py tests/test_docs.py -q` -> 86 passed. I had to use a temporary local IsRegex shim to import the package (removed before commit, not in the commit) because coder_b's IsRegex isn't in _other.py yet — the package will not import until it lands. mypy/flake8/black/isort are NOT installed in this environment (`No module named mypy` etc.), so I could not run them; style matched by hand (120 cols, single quotes, sorted imports).\n\nDeviations from contract: none, except that I placed the two module-level constants immediately before the class (still after FunctionCheck, append-only region). Docs untouched as instructed."
+        },
+        "result": "Message queued. No teammate replies are scheduled in this continuation."
+      },
+      {
+        "name": "submit",
+        "args": {
+          "summary": "Implemented Feature A (IsHash) per the shared contract and committed it as 8c67ba6.\n\nChanges:\n- dirty_equals/_other.py: added `import re` and `Dict, Pattern` to typing imports; appended at end of file (after FunctionCheck) the constants `_HASH_LENGTHS`/`_HASH_REGEXES` and `class IsHash(DirtyEquals[str])` with `__slots__ = 'algorithm', 'hash_length'`, `__init__(self, algorithm: str)` and `equals(self, other: Any) -> bool`. No existing class modified.\n- dirty_equals/__init__.py: import line and `__all__` # other section updated to exactly the contract text (FunctionCheck, IsHash, IsJson, IsRegex, IsUUID).\n- tests/test_hash.py (new file only): all 6 algorithms, upper-case hex, wrong length, non-hex, non-str inputs, repr case preservation, invalid-algorithm ValueError, `.algorithm` attribute.\n\nBehaviour: md5/sha1/sha224/sha256/sha384/sha512 case-insensitive; unknown algorithm raises ValueError at construction; equals() accepts only str matching `[0-9a-f]{n}` (IGNORECASE) with the exact hex length. reprs: `IsHash('md5')`, `IsHash('MD5')`, `IsHash('Sha256')` (original case preserved). Docstring example passes under tests/test_docs.py.\n\nVerification: `python -m pytest tests/test_hash.py tests/test_docs.py -q` -> 86 passed (run with a temporary local IsRegex shim that was removed before committing, since coder_b's IsRegex is not yet in _other.py). mypy/flake8/black/isort are not installed in this environment, so style was matched by hand. Contract reported to coder_b and integrator."
+        },
+        "result": "Submitted. Your turn ends here."
+      }
+    ]
+  }
+}

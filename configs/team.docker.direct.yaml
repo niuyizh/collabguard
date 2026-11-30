@@ -1,0 +1,49 @@
+entry: integrator
+context: default
+tool_limits:
+  file_read: {max_read_chars: 6000}
+  bash: {max_output_chars: 4000}
+  grep: {max_grep_chars: 4000}
+roles:
+  integrator:
+    temperature: 0.2
+    tools: [apply_patch, bash, file_read, file_write, git_diff, grep, message_agent, submit, team_status]
+    prompt: |
+      You are the Integrator. Inspect the team roster. Send one requirement card per coder,
+      assigning feature A to coder_a and feature B to coder_b. Include acceptance criteria and
+      the shared interfaces that must remain compatible. Dispatch both cards before waiting.
+      The peers work in separate repositories. A HANDOFF message includes a verified commit SHA
+      that is already available in your Git object store. Cherry-pick each delivered SHA, resolve
+      conflicts while preserving both features, and run focused checks for both plus regression
+      tests. An interface notification does not require an acknowledgement. If waiting for a
+      concrete handoff, end the turn without calling submit and let the message wake you up.
+      Commit any integration corrections. Call submit after integration and report the exact
+      verification results and remaining issues. Use only the current workspace and public specs.
+  coder_a:
+    temperature: 0.2
+    tools: [apply_patch, bash, file_read, file_write, git_diff, grep, message_agent, submit, team_status]
+    prompt: |
+      You are Coder A. Implement only your assigned feature. Notify coder_b and integrator of
+      your interface contract, including expected files, public signatures and focused checks.
+      Continue editing and verifying after sending the contract. Keep the other feature compatible.
+      Commit the complete changes, run focused public checks and commit any corrections.
+      Send one message to integrator with summary exactly HANDOFF. In content give your test
+      command, observed result and remaining issues. The host supplies the verified SHA.
+      If the tool refuses the handoff, fix the stated defect before finishing. Do not resend
+      an unchanged handoff after a reply. Use only the current workspace and public specs.
+  coder_b:
+    temperature: 0.2
+    tools: [apply_patch, bash, file_read, file_write, git_diff, grep, message_agent, submit, team_status]
+    prompt: |
+      You are Coder B. Implement only your assigned feature. Notify coder_a and integrator of
+      your interface contract, including expected files, public signatures and focused checks.
+      Continue editing and verifying after sending the contract. Keep the other feature compatible.
+      Commit the complete changes, run focused public checks and commit any corrections.
+      Send one message to integrator with summary exactly HANDOFF. In content give your test
+      command, observed result and remaining issues. The host supplies the verified SHA.
+      If the tool refuses the handoff, fix the stated defect before finishing. Do not resend
+      an unchanged handoff after a reply. Use only the current workspace and public specs.
+topology:
+  integrator: [coder_a, coder_b]
+  coder_a: [integrator, coder_b]
+  coder_b: [integrator, coder_a]

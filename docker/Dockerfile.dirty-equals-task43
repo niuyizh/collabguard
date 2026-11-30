@@ -1,0 +1,19 @@
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends bash build-essential git \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt
+RUN git clone https://github.com/samuelcolvin/dirty-equals.git repo \
+    && cd repo \
+    && git checkout 593bcccf738ab8b724d7cb860881d74344171f5f
+
+WORKDIR /opt/repo
+RUN pip install --no-cache-dir --upgrade pip \
+    && (pip install --no-cache-dir -e ".[test]" || pip install --no-cache-dir -e .) \
+    && pip install --no-cache-dir \
+        pytest==8.4.2 pytest-mock==3.17.0 pytest-xdist==3.8.0
+
+WORKDIR /
+CMD ["sleep", "infinity"]

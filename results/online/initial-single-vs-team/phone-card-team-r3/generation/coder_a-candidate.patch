@@ -1,0 +1,152 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214ebdaf0216b8c15f4d434086de047ca2596..3bec5faa4046b449aec934e5288cd173c787d940 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsJson, IsPhoneNumber, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -68,6 +68,7 @@ __all__ = (
+     # other
+     'FunctionCheck',
+     'IsJson',
++    'IsPhoneNumber',
+     'IsUUID',
+     # strings
+     'IsStr',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..db62b6b5b874d00f19c391ebaa83c455179860c3 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,5 +1,6 @@
+ import json
+-from typing import Any, Callable, TypeVar, overload
++import re
++from typing import Any, Callable, Dict, Optional, Tuple, TypeVar, overload
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+@@ -145,3 +146,118 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++# country code -> (international dialling prefix, national number length ranges)
++# lengths are for the national (significant) number, i.e. without the country code
++_phone_countries: Dict[str, Tuple[str, Tuple[Tuple[int, int], ...]]] = {
++    'US': ('1', ((10, 10),)),
++    'CA': ('1', ((10, 10),)),
++    'GB': ('44', ((9, 10),)),
++    'DE': ('49', ((6, 11),)),
++    'FR': ('33', ((9, 9),)),
++    'ES': ('34', ((9, 9),)),
++    'IT': ('39', ((6, 11),)),
++    'NL': ('31', ((9, 9),)),
++    'BE': ('32', ((8, 9),)),
++    'CH': ('41', ((9, 9),)),
++    'AT': ('43', ((4, 13),)),
++    'SE': ('46', ((7, 13),)),
++    'NO': ('47', ((8, 8),)),
++    'DK': ('45', ((8, 8),)),
++    'FI': ('358', ((5, 12),)),
++    'IE': ('353', ((7, 9),)),
++    'PT': ('351', ((9, 9),)),
++    'PL': ('48', ((9, 9),)),
++    'RU': ('7', ((10, 10),)),
++    'CN': ('86', ((6, 12),)),
++    'JP': ('81', ((9, 10),)),
++    'KR': ('82', ((8, 10),)),
++    'IN': ('91', ((7, 10),)),
++    'BR': ('55', ((10, 11),)),
++    'MX': ('52', ((10, 10),)),
++    'ZA': ('27', ((9, 9),)),
++    'NG': ('234', ((7, 10),)),
++    'EG': ('20', ((8, 10),)),
++    'AU': ('61', ((9, 9),)),
++    'NZ': ('64', ((8, 10),)),
++    'SG': ('65', ((8, 8),)),
++    'HK': ('852', ((8, 8),)),
++    'IL': ('972', ((8, 9),)),
++    'TR': ('90', ((10, 10),)),
++    'AE': ('971', ((8, 9),)),
++    'SA': ('966', ((9, 9),)),
++    'AR': ('54', ((10, 11),)),
++    'CL': ('56', ((9, 9),)),
++    'CO': ('57', ((10, 10),)),
++    'UA': ('380', ((9, 9),)),
++    'CZ': ('420', ((9, 9),)),
++    'GR': ('30', ((10, 10),)),
++    'HU': ('36', ((8, 9),)),
++    'RO': ('40', ((9, 9),)),
++    'ID': ('62', ((7, 12),)),
++    'MY': ('60', ((7, 10),)),
++    'TH': ('66', ((8, 9),)),
++    'VN': ('84', ((9, 10),)),
++    'PH': ('63', ((8, 10),)),
++    'PK': ('92', ((9, 10),)),
++    'BD': ('880', ((6, 10),)),
++}
++
++# generic international pattern used when the country is unknown or omitted
++_phone_generic_re = re.compile(r'^\+[1-9]\d{6,14}$')
++
++
++def _is_phone_number(value: str, country: Optional[str] = None) -> bool:
++    """
++    Check `value` looks like a phone number, optionally for a specific `country` (ISO 3166-1 alpha-2 code).
++    """
++    if country is None:
++        return _phone_generic_re.match(value) is not None
++
++    country_info = _phone_countries.get(country)
++    if country_info is None:
++        # unknown country, fall back to the generic international pattern
++        return _phone_generic_re.match(value) is not None
++
++    prefix, lengths = country_info
++    if not value.startswith('+'):
++        return False
++    digits = value[1:]
++    if not digits.isdigit() or not digits.startswith(prefix):
++        return False
++    national = digits[len(prefix) :]
++    if national.startswith('0'):
++        # some countries (e.g. GB, DE) write the trunk prefix after the country code
++        national = national[1:]
++    return any(low <= len(national) <= high for low, high in lengths)
++
++
++class IsPhoneNumber(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid phone number, optionally checking the country.
++    """
++
++    def __init__(self, country: Optional[str] = None):
++        """
++        Args:
++            country: The country code of the phone number to check, if omitted, any country is accepted.
++
++        ```py title="IsPhoneNumber"
++        from dirty_equals import IsPhoneNumber
++
++        assert '+447983456789' == IsPhoneNumber
++        assert '+447983456789' == IsPhoneNumber('GB')
++        assert '+447983456789' != IsPhoneNumber('US')
++        assert 'not a phone number' != IsPhoneNumber
++        ```
++        """
++        self.country = country.upper() if country is not None else None
++        super().__init__(plain_repr('*') if country is None else country)
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++        if self.country is None:
++            return _is_phone_number(other)
++        else:
++            return _is_phone_number(other, self.country)

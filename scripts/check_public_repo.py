@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Deterministic public-repository safety and link checks."""
+
+from __future__ import annotations
+
+import csv
+import re
+import sys
+from pathlib import Path
+from urllib.parse import unquote
+
+
+ROOT = Path(__file__).resolve().parents[1]
+TEXT_SUFFIXES = {
+    ".cfg", ".csv", ".diff", ".env", ".example", ".html", ".ini", ".json",
+    ".jsonl", ".md", ".patch", ".py", ".sh", ".toml", ".txt", ".yaml", ".yml",
+}
+LOCAL_PATH_PATTERNS = (
+    re.compile(r"C:\\Users\\", re.I),
+    re.compile(r"/home/[A-Za-z0-9._-]+"),
+    re.compile(r"/mnt/[a-z]/code/", re.I),
+    re.compile(r"/nfs-data[0-9]*/[A-Za-z0-9._-]+", re.I),
+    re.compile(r"D:\\code\\", re.I),
+)
+SECRET_PATTERNS = (
+    re.compile(r"\bsk-[A-Za-z0-9_-]{12,}\b"),
+    re.compile(r"Authorization:\s*Bearer\s+(?!<REDACTED>)[A-Za-z0-9._-]{8,}", re.I),
+    re.compile(r"BEGIN (?:RSA |OPENSSH )?PRIVATE KEY"),
+)
+LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+
+
+def iter_text_files():
+    for path in ROOT.rglob("*"):
+        if not path.is_file() or ".git" in path.parts or "archive" in path.parts:
+            continue
+        if path.name in {"public-redaction-manifest.json", "sanitize_public_artifacts.py"}:
+            continue
+        if path.suffix.lower() in TEXT_SUFFIXES or path.name.endswith(".env.example"):
+            try:
+                yield path, path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+
+
+def main() -> int:
+    errors: list[str] = []
+    warnings: list[str] = []
+    for path, text in iter_text_files():
+        rel = path.relative_to(ROOT).as_posix()
+        for pattern in LOCAL_PATH_PATTERNS:
+            if pattern.search(text):
+                errors.append(f"private absolute path in {rel}: {pattern.pattern}")
+        for pattern in SECRET_PATTERNS:
+            if pattern.search(text):
+                errors.append(f"possible secret in {rel}: {pattern.pattern}")
+        if path.suffix.lower() == ".md":
+            for raw_target in LINK.findall(text):
+                target = raw_target.strip().split("#", 1)[0]
+                if not target or target.startswith(("http://", "https://", "mailto:", "<")):
+                    continue
+                candidate = (path.parent / unquote(target)).resolve()
+                try:
+                    candidate.relative_to(ROOT)
+                except ValueError:
+                    errors.append(f"link escapes repository in {rel}: {raw_target}")
+                    continue
+                if not candidate.exists():
+                    errors.append(f"broken local link in {rel}: {raw_target}")
+
+    for path in ROOT.rglob("*"):
+        if path.is_file() and ".git" not in path.parts and path.stat().st_size >= 100 * 1024 * 1024:
+            errors.append(f"GitHub file-size limit exceeded: {path.relative_to(ROOT)}")
+
+    result_path = ROOT / "experiments" / "results.csv"
+    with result_path.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    expected = {
+        "initial-single-vs-team": 30,
+        "historical-qwen-single-vs-team": 30,
+        "native-baseline-combined": 10,
+        "five-task-selective-guard-v2": 15,
+        "hash-regex-native-ablation-v1": 4,
+        "hash-regex-native-ablation-rerun-v1": 4,
+        "evidence-aware-exp2-paid-pilot": 4,
+        "exp3-verified-handoff-pair": 2,
+    }
+    for group, count in expected.items():
+        actual = sum(row["experiment_group"] == group for row in rows)
+        if actual != count:
+            errors.append(f"results.csv count for {group}: expected {count}, got {actual}")
+    if len(rows) != sum(expected.values()):
+        errors.append(f"results.csv total: expected {sum(expected.values())}, got {len(rows)}")
+
+    if errors:
+        print("PUBLIC REPOSITORY CHECK FAILED")
+        for error in errors:
+            print(f"- {error}")
+        return 1
+    print(f"PUBLIC REPOSITORY CHECK PASSED: {len(rows)} online records")
+    if warnings:
+        for warning in warnings:
+            print(f"- warning: {warning}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

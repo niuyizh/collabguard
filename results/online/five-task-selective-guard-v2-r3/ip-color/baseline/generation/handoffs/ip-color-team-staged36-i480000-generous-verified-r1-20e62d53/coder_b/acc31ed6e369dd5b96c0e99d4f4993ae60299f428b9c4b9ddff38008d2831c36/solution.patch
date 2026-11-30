@@ -1,0 +1,241 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214e..1f0516e 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsColor, IsJson, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -67,6 +67,7 @@ __all__ = (
+     'IsInstance',
+     # other
+     'FunctionCheck',
++    'IsColor',
+     'IsJson',
+     'IsUUID',
+     # strings
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b8379..4de91d3 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,5 +1,6 @@
+ import json
+-from typing import Any, Callable, TypeVar, overload
++import re
++from typing import Any, Callable, Optional, TypeVar, overload
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+@@ -145,3 +146,114 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++ColorFormat = Literal['hex', 'rgb', 'hsl']
++
++# 3 or 6 digit hex, with an optional leading '#'
++_HEX_RE = re.compile(r'^#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$')
++# rgb(255, 87, 51) or rgba(255, 87, 51, 0.5), values may be percentages
++_RGB_RE = re.compile(
++    r'^rgba?\(\s*'
++    r'(\d{1,3}%?)\s*,\s*'
++    r'(\d{1,3}%?)\s*,\s*'
++    r'(\d{1,3}%?)'
++    r'(?:\s*,\s*(0|1|0?\.\d+|\d{1,3}%))?'
++    r'\s*\)$',
++    re.IGNORECASE,
++)
++# hsl(14, 100%, 60%) or hsla(14, 100%, 60%, 0.5), hue may have a 'deg' unit
++_HSL_RE = re.compile(
++    r'^hsla?\(\s*'
++    r'(-?\d{1,3}(?:\.\d+)?(?:deg)?)\s*,\s*'
++    r'(\d{1,3}(?:\.\d+)?%)\s*,\s*'
++    r'(\d{1,3}(?:\.\d+)?%)'
++    r'(?:\s*,\s*(0|1|0?\.\d+|\d{1,3}%))?'
++    r'\s*\)$',
++    re.IGNORECASE,
++)
++
++
++def _valid_rgb_component(v: str) -> bool:
++    if v.endswith('%'):
++        return 0 <= int(v[:-1]) <= 100
++    else:
++        return 0 <= int(v) <= 255
++
++
++def _valid_hsl_hue(v: str) -> bool:
++    if v.lower().endswith('deg'):
++        v = v[:-3]
++    return 0 <= float(v) <= 360
++
++
++def _valid_hsl_percentage(v: str) -> bool:
++    return 0 <= float(v[:-1]) <= 100
++
++
++def _is_hex_color(v: str) -> bool:
++    return bool(_HEX_RE.match(v))
++
++
++def _is_rgb_color(v: str) -> bool:
++    m = _RGB_RE.match(v)
++    if not m:
++        return False
++    return all(_valid_rgb_component(m.group(i)) for i in (1, 2, 3))
++
++
++def _is_hsl_color(v: str) -> bool:
++    m = _HSL_RE.match(v)
++    if not m:
++        return False
++    return (
++        _valid_hsl_hue(m.group(1))
++        and _valid_hsl_percentage(m.group(2))
++        and _valid_hsl_percentage(m.group(3))
++    )
++
++
++class IsColor(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid color code, optionally checking the color format.
++    """
++
++    def __init__(self, format: Optional[ColorFormat] = None):
++        """
++        Args:
++            format: The format of the color to check, one of `'hex'`, `'rgb'` or `'hsl'`,
++                if omitted, all formats are accepted.
++
++        ```py title="IsColor"
++        from dirty_equals import IsColor
++
++        assert '#FF5733' == IsColor
++        assert '#f57' == IsColor
++        assert 'rgb(255, 87, 51)' == IsColor
++        assert 'hsl(14, 100%, 60%)' == IsColor
++
++        assert '#FF5733' == IsColor('hex')
++        assert 'rgb(255, 87, 51)' == IsColor('rgb')
++        assert 'hsl(14, 100%, 60%)' == IsColor('hsl')
++
++        assert 'rgb(255, 87, 51)' != IsColor('hex')
++        assert 'not a color' != IsColor
++        ```
++        """
++        if format is not None and format not in ('hex', 'rgb', 'hsl'):
++            raise ValueError(f'Invalid color format {format!r}, must be one of "hex", "rgb" or "hsl"')
++        self.format = format
++        super().__init__(format if format is not None else plain_repr('*'))
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++        v = other.strip()
++        if self.format == 'hex':
++            return _is_hex_color(v)
++        elif self.format == 'rgb':
++            return _is_rgb_color(v)
++        elif self.format == 'hsl':
++            return _is_hsl_color(v)
++        else:
++            return _is_hex_color(v) or _is_rgb_color(v) or _is_hsl_color(v)
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c8..8bd3a07 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -2,6 +2,8 @@
+ 
+ ::: dirty_equals.FunctionCheck
+ 
++::: dirty_equals.IsColor
++
+ ::: dirty_equals.IsInstance
+ 
+ ::: dirty_equals.IsJson
+diff --git a/tests/test_color.py b/tests/test_color.py
+new file mode 100644
+index 0000000..bb727a2
+--- /dev/null
++++ b/tests/test_color.py
+@@ -0,0 +1,74 @@
++import pytest
++
++from dirty_equals import IsColor
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('#FF5733', IsColor),
++        ('#FF5733', IsColor()),
++        ('#f57', IsColor),
++        ('FF5733', IsColor),
++        ('f57', IsColor),
++        ('#ff5733', IsColor('hex')),
++        ('#FFF', IsColor('hex')),
++        ('rgb(255, 87, 51)', IsColor),
++        ('rgb(255, 87, 51)', IsColor('rgb')),
++        ('rgb(255,87,51)', IsColor('rgb')),
++        ('RGB(255, 87, 51)', IsColor('rgb')),
++        ('rgb(100%, 50%, 0%)', IsColor('rgb')),
++        ('hsl(14, 100%, 60%)', IsColor),
++        ('hsl(14, 100%, 60%)', IsColor('hsl')),
++        ('hsl(14deg, 100%, 60%)', IsColor('hsl')),
++        ('HSL(14, 100%, 60%)', IsColor('hsl')),
++        ('  #FF5733  ', IsColor),
++    ],
++)
++def test_is_color_true(other, dirty):
++    assert other == dirty
++    assert not other != dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('#FF5733', IsColor('rgb')),
++        ('#FF5733', IsColor('hsl')),
++        ('rgb(255, 87, 51)', IsColor('hex')),
++        ('hsl(14, 100%, 60%)', IsColor('hex')),
++        ('#GG5733', IsColor),
++        ('#FF573', IsColor),
++        ('rgb(256, 87, 51)', IsColor),
++        ('rgb(255, 87)', IsColor),
++        ('hsl(14, 100, 60)', IsColor),
++        ('hsl(400, 100%, 60%)', IsColor),
++        ('not a color', IsColor),
++        ('', IsColor),
++        (123, IsColor),
++        (None, IsColor),
++        (['#fff'], IsColor),
++    ],
++)
++def test_is_color_false(other, dirty):
++    assert other != dirty
++    assert not other == dirty
++
++
++def test_is_color_repr():
++    assert repr(IsColor) == 'IsColor'
++    assert repr(IsColor()) == 'IsColor(*)'
++    assert repr(IsColor('hex')) == "IsColor('hex')"
++    assert repr(IsColor('rgb')) == "IsColor('rgb')"
++    assert repr(IsColor('hsl')) == "IsColor('hsl')"
++
++
++def test_is_color_invalid_format():
++    with pytest.raises(ValueError):
++        IsColor('cmyk')  # type: ignore[arg-type]
++
++
++def test_is_color_value():
++    c = IsColor('hex')
++    assert '#fff' == c
++    assert c.value == '#fff'

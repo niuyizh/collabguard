@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "run_id": "url-card-team-staged36-i480000-generous-verified-recovery-selective-v2-r1-8b23f52e",
+  "task": "url-card",
+  "features": [
+    4,
+    6
+  ],
+  "intervention_policy": "selective-v2",
+  "coder_submit_cap": null,
+  "native_submit_budget": true,
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "base_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "image_id": "sha256:a46ada7ecc1c2fd6fe16ba938974e2168627e734fa9a843eae7f2c0517db7077",
+  "max_requests": null,
+  "max_total_tokens": 1200000,
+  "role_token_limits": {
+    "integrator": 480000,
+    "coder_a": 360000,
+    "coder_b": 360000
+  },
+  "reclaim_coder_tokens": false,
+  "max_output_tokens_per_request": 2048,
+  "max_cost_cny": null,
+  "timeout_seconds": 2700,
+  "max_total_output_tokens": null,
+  "conservative_cost_cny": null,
+  "framework": {
+    "status": "stopped",
+    "reason": "budget exhausted before model call: conservative input reservation requires 30995 of 11794 remaining tokens, leaving no output headroom",
+    "tokens": 800510
+  },
+  "requests": 64,
+  "requests_denied": null,
+  "retries": 0,
+  "elapsed_seconds": 308.862,
+  "head_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "generation_elapsed_seconds": 284.822,
+  "working_tree_clean": false,
+  "handoffs": {},
+  "requests_by_phase": null,
+  "phase_limits": null,
+  "candidate_inventory": {
+    "coder_a": "coder_a: VERIFIED CANDIDATE at /tmp/opencollab-coder_a-4e7d90401521b378b6491c4486d44e626448cb53a14446ef8ece64b77c3af3ab-verified.patch. Apply relative to the common base.",
+    "coder_b": "coder_b: VERIFIED CANDIDATE at /tmp/opencollab-coder_b-4469e50e9092100ff12cde1fd5202f6007ab859ba1edc05041c767e81a47a16c-verified.patch. Apply relative to the common base."
+  },
+  "stage_errors": {},
+  "token_reallocation": null,
+  "host_dispatch_receipts": {
+    "coder_a": "Message queued to aid 1.",
+    "coder_b": "Message queued to aid 2."
+  },
+  "verified_delivery": {
+    "review": {
+      "status": "frozen",
+      "sha256": "b9e8763d1a168f72b019569c54f96f837716e699051108af9eb1b03cea88ffe8"
+    },
+    "attempts": [],
+    "saved_commit": null,
+    "final_capture_matches_verification": false,
+    "buffered_notes": [
+      {
+        "role": "coder_a",
+        "summary": "IsURL implemented, committed, contract for integrator",
+        "content": "Coder A: IsURL feature is implemented, tested and committed (commit 3344b3f, \"Add IsURL validator with protocol and domain validation\").\n\nFiles changed:\n- dirty_equals/_other.py: new `class IsURL(DirtyEquals[str])` (placed between IsUUID and IsJson)\n- dirty_equals/__init__.py: `from ._other import FunctionCheck, IsJson, IsURL, IsUUID` + `'IsURL'` in `__all__` under \"# other\"\n- docs/types/other.md: added `::: dirty_equals.IsURL` (after IsUUID)\n- tests/test_is_url.py: new feature-specific test file (29 tests)\n\nPublic interface:\n    class IsURL(DirtyEquals[str]):\n        def __init__(self, protocol: str = None, domain: str = None): ...\n        def equals(self, other: Any) -> bool: ...\n\nSemantics:\n- Bare `IsURL` works (DirtyEqualsMeta -> IsURL()).\n- Valid = str, `urlparse` succeeds, and both `scheme` and `netloc` non-empty. Non-str -> False.\n- `protocol`: str -> exact scheme match; list/tuple -> scheme must be a member.\n- `domain`: exact match against full `netloc` (includes port).\n- repr: `IsURL(*)`, `IsURL('https')`, `IsURL('example.com')`, `IsURL('https', 'example.com')` (positional, protocol then domain).\n\nVerification: `python -m pytest tests -q` -> 516 passed (all pre-existing tests intact). flake8/mypy are not installed in this env; I manually checked max line length 120 and isort/black-compatible formatting.\n\nNo changes needed from other features; nothing in my code depends on coder_b's work."
+      },
+      {
+        "role": "coder_b",
+        "summary": "IsCreditCard ready for integration (545d5a7)",
+        "content": "coder_b: IsCreditCard feature is committed (545d5a7) and runnable; full suite `python -m pytest tests/ -q` => 518 passed.\n\nFiles touched (only my scope):\n- `dirty_equals/_other.py`: added `IsCreditCard(DirtyEquals[str])` with `__init__(self, issuer: Optional[Literal['Visa','Mastercard','AmericanExpress']] = None)`, `equals(self, other: Any) -> bool`, plus private `_luhn_check(number: str) -> bool` and `_ISSUER_PATTERNS` dict. Also extended the typing import line to `Any, Callable, Dict, Optional, Tuple, TypeVar, overload`.\n- `dirty_equals/__init__.py`: `from ._other import FunctionCheck, IsCreditCard, IsJson, IsUUID` and `'IsCreditCard'` added to `__all__` under `# other`.\n- `docs/types/other.md`: added `::: dirty_equals.IsCreditCard` (docstring example is exercised by tests/test_docs.py).\n- `tests/test_credit_card.py`: new feature-specific tests (true/false cases, issuer mismatch, invalid issuer ValueError, repr).\n\nBehaviour: bare `IsCreditCard` == `IsCreditCard()`; accepts str (spaces/dashes stripped) and int; rejects bool/None/other types; Luhn + length 12-19; issuer rules Visa 13/16/19 & '4', Mastercard 16 & 51-55/2221-2720, AmericanExpress 15 & 34/37; unknown issuer raises ValueError.\n\nFocused check: `python -m pytest tests/test_credit_card.py tests/test_other.py tests/test_docs.py -q`. Note flake8/black/isort/mypy are not installed in this env, so lint wasn't run locally."
+      }
+    ],
+    "coder_submit_attempts": [
+      {
+        "role": "coder_a",
+        "status": "pass",
+        "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2/url-card/selective/generation/handoff-admission/1e983e5d18e70452e65598ede3f31d330148709d89136d27048e2b37cb668d3b/candidate.patch",
+        "sha256": "4e7d90401521b378b6491c4486d44e626448cb53a14446ef8ece64b77c3af3ab",
+        "original_sha256": "4e7d90401521b378b6491c4486d44e626448cb53a14446ef8ece64b77c3af3ab",
+        "verification_key": "1e983e5d18e70452e65598ede3f31d330148709d89136d27048e2b37cb668d3b",
+        "removed_paths": [],
+        "evaluation_eligible": true,
+        "policy_action": "pass",
+        "turn_outcome": "submitted_verified"
+      },
+      {
+        "role": "coder_b",
+        "status": "pass",
+        "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2/url-card/selective/generation/handoff-admission/8efdf00489bbdaa5368e3ed1081f93124663324cd57710b73030323b0ca716b3/candidate.patch",
+        "sha256": "4469e50e9092100ff12cde1fd5202f6007ab859ba1edc05041c767e81a47a16c",
+        "original_sha256": "4469e50e9092100ff12cde1fd5202f6007ab859ba1edc05041c767e81a47a16c",
+        "verification_key": "8efdf00489bbdaa5368e3ed1081f93124663324cd57710b73030323b0ca716b3",
+        "removed_paths": [],
+        "evaluation_eligible": true,
+        "policy_action": "pass",
+        "turn_outcome": "submitted_verified"
+      }
+    ],
+    "coder_submit_cap": null,
+    "accepted_artifact": null
+  },
+  "validation_and_recovery": {
+    "final_delivery_status": "unverified_progress",
+    "evaluation_source_role": "integrator",
+    "evaluation_candidate": {
+      "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2/url-card/selective/generation/handoff-admission/829530439568bcd2322b60e0dcf4706d361628914045adf62fa895052210e795/candidate.patch",
+      "sha256": "f241fd434eae11a8dc288dbd87baa9f0680dc3d1f6dbe7064559cf09b982199f",
+      "original_sha256": "f241fd434eae11a8dc288dbd87baa9f0680dc3d1f6dbe7064559cf09b982199f",
+      "verification_key": "829530439568bcd2322b60e0dcf4706d361628914045adf62fa895052210e795",
+      "status": "fail",
+      "removed_paths": [],
+      "evaluation_eligible": true,
+      "policy_action": "block"
+    },
+    "verified_coder_deliveries": {
+      "coder_a": {
+        "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2/url-card/selective/generation/handoff-admission/1e983e5d18e70452e65598ede3f31d330148709d89136d27048e2b37cb668d3b/candidate.patch",
+        "sha256": "4e7d90401521b378b6491c4486d44e626448cb53a14446ef8ece64b77c3af3ab",
+        "original_sha256": "4e7d90401521b378b6491c4486d44e626448cb53a14446ef8ece64b77c3af3ab",
+        "verification_key": "1e983e5d18e70452e65598ede3f31d330148709d89136d27048e2b37cb668d3b",
+        "status": "pass",
+        "removed_paths": [],
+        "evaluation_eligible": true,
+        "policy_action": "pass",
+        "remote": "/tmp/opencollab-coder_a-4e7d90401521b378b6491c4486d44e626448cb53a14446ef8ece64b77c3af3ab-verified.patch",
+        "delivery_status": "verified"
+      },
+      "coder_b": {
+        "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2/url-card/selective/generation/handoff-admission/8efdf00489bbdaa5368e3ed1081f93124663324cd57710b73030323b0ca716b3/candidate.patch",
+        "sha256": "4469e50e9092100ff12cde1fd5202f6007ab859ba1edc05041c767e81a47a16c",
+        "original_sha256": "4469e50e9092100ff12cde1fd5202f6007ab859ba1edc05041c767e81a47a16c",
+        "verification_key": "8efdf00489bbdaa5368e3ed1081f93124663324cd57710b73030323b0ca716b3",
+        "status": "pass",
+        "removed_paths": [],
+        "evaluation_eligible": true,
+        "policy_action": "pass",
+        "remote": "/tmp/opencollab-coder_b-4469e50e9092100ff12cde1fd5202f6007ab859ba1edc05041c767e81a47a16c-verified.patch",
+        "delivery_status": "verified"
+      }
+    },
+    "unverified_coder_recovery": {}
+  },
+  "containers": {
+    "integrator": "d8d9b3e7b21d4532148580a5c11fcc91f0c677f5cbd3eec5fa5514a496a1083c",
+    "coder_a": "9ecd5ae2fda5b15bbd4c03a35e66c417ff357f22ef0d57ca191f7def314c9f0f",
+    "coder_b": "773e03f1dc35951e986099b6076d5ef848d48d01f6c4332966f1ce0bfde6f3b7"
+  },
+  "capture_errors": {},
+  "evaluations": [
+    {
+      "feature": 4,
+      "tests_started": true,
+      "passed": true
+    },
+    {
+      "feature": 6,
+      "tests_started": true,
+      "passed": false
+    }
+  ],
+  "diagnostic_evaluations": [],
+  "budget_backend": "opencollab_native",
+  "max_steps_per_seat": 36
+}

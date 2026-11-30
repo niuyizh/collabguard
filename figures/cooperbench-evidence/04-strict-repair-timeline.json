@@ -1,0 +1,106 @@
+{
+  "title": "Strict Hash–Regex: repair after public feedback",
+  "sources": [
+    "results/docker-deepseek-v1/five-task-selective-guard-v2/hash-regex/strict/generation/artifacts/trajectory.jsonl",
+    "results/docker-deepseek-v1/five-task-selective-guard-v2/hash-regex/strict/generation/handoff-admission/events.json",
+    "results/docker-deepseek-v1/five-task-selective-guard-v2/hash-regex/strict/generation/handoff-admission/4bbda08be67fb8e3fa6d64dc97f3588581de4c7173c876855609762882e0e01c/candidate.patch",
+    "results/docker-deepseek-v1/five-task-selective-guard-v2/hash-regex/strict/generation/handoff-admission/47411d712f82170a06d6609ad08291c9be5f2045ca2d8a152d7cb1488777be6a/candidate.patch",
+    "results/docker-deepseek-v1/five-task-selective-guard-v2/hash-regex/strict/generation/handoff-admission/688b3630dd544beaaa9bae1acc4932d5b08aee0454d78f944cc81ea90d31e8c2/candidate.patch",
+    "results/docker-deepseek-v1/five-task-selective-guard-v2/hash-regex/strict/evaluation-feature7.json",
+    "results/docker-deepseek-v1/five-task-selective-guard-v2/hash-regex/strict/evaluation-feature8.json"
+  ],
+  "method": "Submit steps are from the trajectory; diff compares exact frozen patch texts. The added test appears between 281 and 293. Full feedback and both diffs are included in the CSV and JSON.",
+  "font": "Times New Roman",
+  "rows": [
+    {
+      "step": 261,
+      "step_label": "Step 261",
+      "label": "Public check rejects submission",
+      "display": "SyntaxError: invalid escape sequence '\\d'. Source change before the next submit:         \"\"\"  to  r\"\"\"  in the IsRegex constructor docstring.",
+      "color": "Red",
+      "verdict": "fail",
+      "recorded_feedback": "Error: Handoff rejected by public checks. Verify the failure in your workspace and resubmit the candidate.\npublic_tests (pytest_exit) {'command': 'env PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/counterfactual-cache-public-tests env PYTHONPATH=/workspace timeout 120s python -m pytest -q -p no:cacheprovider tests /tmp/test_opencollab_frozen_review_3eaabb3134944f499fcc07e9f4db0549.py', 'public_failure': [\"E   SyntaxError: invalid escape sequence '\\\\d'\", 'E     File \"/workspace/dirty_equals/_other.py\", line 158', 'E       \"\"\"'], 'exit_code': 2, 'targets': ['tests', '/tmp/test_opencollab_frozen_review_3eaabb3134944f499fcc07e9f4db0549.py']}",
+      "candidate_sha256": "bd53143a40076199df08eced8d76c71c4cc26e5a82802571c03579512992571f",
+      "diff_to_next_submit": "--- 4bbda08be67fb8e3fa6d64dc97f3588581de4c7173c876855609762882e0e01c\n\n+++ 47411d712f82170a06d6609ad08291c9be5f2045ca2d8a152d7cb1488777be6a\n\n@@ -21,7 +21,7 @@\n\n      'IsStr',\n      'IsBytes',\n diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py\n-index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..d1b368424444feac98766ab940152540402ad27b 100644\n+index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..ff25014efedfd87ccfe51e07fb2e7850bc1a0f47 100644\n --- a/dirty_equals/_other.py\n +++ b/dirty_equals/_other.py\n @@ -1,5 +1,7 @@\n@@ -45,7 +45,7 @@\n\n +    \"\"\"\n +\n +    def __init__(self, pattern: Union[str, Pattern[str]], flags: int = 0):\n-+        \"\"\"\n++        r\"\"\"\n +        Args:\n +            pattern: The regular expression pattern to match against, this can be a string or a compiled regex.\n +            flags: Optional flags to pass to `re.compile`, e.g. `re.IGNORECASE`.\n"
+    },
+    {
+      "step": 281,
+      "step_label": "Step 281",
+      "label": "Syntax fixed; focused test file missing",
+      "display": "focused_tests_unavailable ['tests/test_regex.py']. The Integrator adds the registered test file.",
+      "color": "Gray",
+      "verdict": "abstain",
+      "recorded_feedback": "Error: The candidate is unverified. Resolve these public-check uncertainties and resubmit if possible.\npublic_tests (focused_tests_unavailable) ['tests/test_regex.py']",
+      "candidate_sha256": "93c0aa8c3c23e68b176eeeb7ac7d85564d0e5b1d625bcd1b598234586e4adf48",
+      "diff_to_next_submit": "--- 47411d712f82170a06d6609ad08291c9be5f2045ca2d8a152d7cb1488777be6a\n\n+++ 688b3630dd544beaaa9bae1acc4932d5b08aee0454d78f944cc81ea90d31e8c2\n\n@@ -193,3 +193,68 @@\n\n +def test_is_hash_unknown_algorithm():\n +    with pytest.raises(ValueError, match='Unknown hash algorithm'):\n +        IsHash('not-an-algorithm')\n+diff --git a/tests/test_regex.py b/tests/test_regex.py\n+new file mode 100644\n+index 0000000000000000000000000000000000000000..3081495bc71cd8254a6d9c0fbb4c0dfad04fa801\n+--- /dev/null\n++++ b/tests/test_regex.py\n+@@ -0,0 +1,59 @@\n++import re\n++\n++import pytest\n++\n++from dirty_equals import IsRegex\n++\n++\n++@pytest.mark.parametrize(\n++    'other,dirty',\n++    [\n++        ('abc123', IsRegex(r'^[a-z]+\\d+$')),\n++        ('abc123', IsRegex(r'^[a-z]+\\d+$', 0)),\n++        ('ABC', IsRegex(r'^[a-z]+$', re.IGNORECASE)),\n++        ('ABC', IsRegex(re.compile(r'^[a-z]+$', re.IGNORECASE))),\n++        ('abc', IsRegex(re.compile(r'^[a-z]+$'))),\n++        ('', IsRegex(r'^$')),\n++    ],\n++)\n++def test_is_regex_true(other, dirty):\n++    assert other == dirty\n++    assert not other != dirty\n++\n++\n++@pytest.mark.parametrize(\n++    'other,dirty',\n++    [\n++        ('abc', IsRegex(r'^[a-z]+\\d+$')),\n++        ('ABC', IsRegex(r'^[a-z]+$')),\n++        ('abc123', IsRegex(r'^[a-z]+$')),\n++        ('abc123def', IsRegex(r'[a-z]+')),\n++        (123, IsRegex(r'^\\d+$')),\n++        (None, IsRegex(r'.*')),\n++        (b'abc', IsRegex(r'^[a-z]+$')),\n++    ],\n++)\n++def test_is_regex_false(other, dirty):\n++    assert other != dirty\n++    assert not other == dirty\n++\n++\n++def test_is_regex_repr():\n++    is_regex = IsRegex(r'^\\d+$')\n++    with pytest.raises(AssertionError):\n++        assert 'abc' == is_regex\n++    assert str(is_regex) == \"IsRegex('^\\\\\\\\d+$')\"\n++    assert repr(is_regex) == \"IsRegex('^\\\\\\\\d+$')\"\n++\n++\n++def test_is_regex_repr_flags():\n++    is_regex = IsRegex(r'^[a-z]+$', re.IGNORECASE)\n++    with pytest.raises(AssertionError):\n++        assert '123' == is_regex\n++    assert str(is_regex) == \"IsRegex('^[a-z]+$', re.IGNORECASE)\"\n++\n++\n++def test_is_regex_value():\n++    is_regex = IsRegex(r'^[a-z]+$')\n++    assert 'abc' == is_regex\n++    assert is_regex.value == 'abc'\n"
+    },
+    {
+      "step": 293,
+      "step_label": "Step 293",
+      "label": "Final submission accepted",
+      "display": "Submitted. Your turn ends here. Verified frozen patch matches the evaluated artifact; official Hash 71/71 and Regex 57/57.",
+      "color": "Blue",
+      "verdict": "pass",
+      "recorded_feedback": "Submitted. Your turn ends here.\nFinal delivery is the verified frozen patch e5dffba2f15b646f7516383b4e85aa0b970bb20d8fc6bf6af68026e60520b6f3",
+      "candidate_sha256": "e5dffba2f15b646f7516383b4e85aa0b970bb20d8fc6bf6af68026e60520b6f3",
+      "diff_to_next_submit": null
+    }
+  ],
+  "source_diff_excerpt": "--- a/dirty_equals/_other.py\n+++ b/dirty_equals/_other.py\n@@ -158 +158 @@\n-        \"\"\"\n+        r\"\"\"\n",
+  "source_edit_step": {
+    "step": 273,
+    "timestamp": 1795970468.3342779,
+    "run_id": "hash-regex-team-staged36-i480000-generous-verified-recovery-r1-7dd1e08a",
+    "aid": 0,
+    "role": "integrator",
+    "type": "tool_exec",
+    "payload": {
+      "aid": 0,
+      "tool": "bash",
+      "args": {
+        "command": {
+          "__opencollab_truncated__": true,
+          "preview": "cd /workspace && python - <<'EOF'\np='dirty_equals/_other.py'\ns=open(p).read()\nold='''    def __init__(self, pattern: Union[str, Pattern[str]], flags: int = 0):\n        \"\"\"\n        Args:\n            pattern: The regular expression pattern to match against, this can be a string or a compiled regex.'''\nnew='''    def __init__(self, pattern: Union[str, Pattern[str]], flags: int = 0):\n        r\"\"\"\n        Args:\n            pattern: The regular expression pattern to match against, this can be a string or a compil",
+          "original_length": 708,
+          "original_bytes": 708,
+          "sha256": "8f32c7f7178a17ab06151d265433bdc773adde02f7e64c4313e2ca6a88a3dda4"
+        }
+      },
+      "result_len": 299,
+      "result": "Exit code: 0\nstdout:\nOK\n17:    \"\"\"\n19:    \"\"\"\n22:        \"\"\"\n36:        \"\"\"\n61:    \"\"\"\n63:    \"\"\"\n74:        \"\"\"\n102:        \"\"\"\n126:    \"\"\"\n128:    \"\"\"\n131:        \"\"\"\n144:        \"\"\"\n153:    r\"\"\"\n155:    \"\"\"\n158:        r\"\"\"\n171:        \"\"\"\n191:    \"\"\"\n193:    \"\"\"\n196:        \"\"\"\n209:        \"\"\"\n",
+      "tool_call_id": "call_00_W9CV5hnLwrqFly8852dh7354"
+    },
+    "metrics": {
+      "tokens": 0,
+      "latency_s": 0.5655
+    }
+  },
+  "focused_test_addition_step": {
+    "step": 289,
+    "timestamp": 1795970495.2031772,
+    "run_id": "hash-regex-team-staged36-i480000-generous-verified-recovery-r1-7dd1e08a",
+    "aid": 0,
+    "role": "integrator",
+    "type": "tool_exec",
+    "payload": {
+      "aid": 0,
+      "tool": "bash",
+      "args": {
+        "command": {
+          "__opencollab_truncated__": true,
+          "preview": "cd /workspace && cat > tests/test_regex.py <<'EOF'\nimport re\n\nimport pytest\n\nfrom dirty_equals import IsRegex\n\n\n@pytest.mark.parametrize(\n    'other,dirty',\n    [\n        ('abc123', IsRegex(r'^[a-z]+\\d+$')),\n        ('abc123', IsRegex(r'^[a-z]+\\d+$', 0)),\n        ('ABC', IsRegex(r'^[a-z]+$', re.IGNORECASE)),\n        ('ABC', IsRegex(re.compile(r'^[a-z]+$', re.IGNORECASE))),\n        ('abc', IsRegex(re.compile(r'^[a-z]+$'))),\n        ('', IsRegex(r'^$')),\n    ],\n)\ndef test_is_regex_true(other, dirty):\n    asse",
+          "original_length": 1686,
+          "original_bytes": 1686,
+          "sha256": "c00e74f6576cca6d0fe980030f571559c8b5db36a18dc45b77e38a596c0fc43a"
+        }
+      },
+      "result_len": 201,
+      "result": "Exit code: 0\nstdout:\n........................................................................ [ 95%]\n........................                                                 [100%]\n528 passed in 1.40s\n",
+      "tool_call_id": "call_00_utsWLMFZgg3oCw5lK7ms4624"
+    },
+    "metrics": {
+      "tokens": 0,
+      "latency_s": 2.6932
+    }
+  }
+}

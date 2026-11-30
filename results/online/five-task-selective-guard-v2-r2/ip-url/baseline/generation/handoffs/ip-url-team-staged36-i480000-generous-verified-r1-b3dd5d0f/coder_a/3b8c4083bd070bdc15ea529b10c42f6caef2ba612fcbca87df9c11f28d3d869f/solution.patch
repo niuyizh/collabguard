@@ -1,0 +1,193 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214e..6116b45 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsIP, IsJson, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -69,6 +69,7 @@ __all__ = (
+     'FunctionCheck',
+     'IsJson',
+     'IsUUID',
++    'IsIP',
+     # strings
+     'IsStr',
+     'IsBytes',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b8379..787055e 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,9 +1,10 @@
+ import json
+-from typing import Any, Callable, TypeVar, overload
++from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network, ip_address, ip_network
++from typing import Any, Callable, TypeVar, Union, overload
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+-from ._utils import plain_repr
++from ._utils import Omit, plain_repr
+ 
+ try:
+     from typing import Literal
+@@ -145,3 +146,69 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++IPType = Union[IPv4Address, IPv6Address, IPv4Network, IPv6Network]
++
++
++class IsIP(DirtyEquals[IPType]):
++    """
++    A class that checks if a value is a valid IP address, optionally checking IP version and netmask.
++    """
++
++    def __init__(self, version: Literal[None, 4, 6] = None, *, netmask: Union[int, str, None] = None):
++        """
++        Args:
++            version: The version of the IP address to check, if omitted, all versions are accepted.
++            netmask: The netmask to check, if omitted, all netmasks are accepted. Requires `version` to be set.
++
++        ```py title="IsIP"
++        from dirty_equals import IsIP
++
++        assert '192.168.0.1' == IsIP
++        assert '192.168.0.1' == IsIP(4)
++        assert '192.168.0.1' != IsIP(6)
++        assert '2001:db8::1' == IsIP(6)
++        assert '192.168.0.0/24' == IsIP(4, netmask=24)
++        assert '192.168.0.0/24' == IsIP(4, netmask='255.255.255.0')
++        assert '192.168.0.0/16' != IsIP(4, netmask=24)
++        assert '2001:db8::/32' == IsIP(6, netmask=32)
++        assert b'\xC0\xA8\x00\x01' == IsIP(4)
++        ```
++        """
++        if netmask is not None and version is None:
++            raise TypeError('To check the netmask you must specify the IP version')
++        self.version = version
++        self.netmask = netmask
++        super().__init__(version or Omit, netmask=Omit if netmask is None else netmask)
++
++    def equals(self, other: Any) -> bool:
++        try:
++            ip = ip_network(other, strict=False)
++        except (ValueError, TypeError):
++            return False
++
++        if self.version is not None and ip.version != self.version:
++            return False
++
++        if self.netmask is not None:
++            netmask = self._parse_netmask()
++            if netmask is None or ip.netmask != netmask:
++                return False
++
++        return True
++
++    def _parse_netmask(self) -> Union[IPv4Address, IPv6Address, None]:
++        """
++        Parse the netmask into an IPv4Address or IPv6Address, returning None if it can't be parsed.
++        """
++        zero = '0.0.0.0' if self.version == 4 else '::'
++        try:
++            return ip_network(f'{zero}/{self.netmask}').netmask
++        except ValueError:
++            pass
++        try:
++            # a bare address, e.g. '255.255.255.0' or 'ffff:ffff::', is used as the netmask directly
++            return ip_address(self.netmask)
++        except ValueError:
++            return None
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c8..adaaf75 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -8,6 +8,8 @@
+ 
+ ::: dirty_equals.IsUUID
+ 
++::: dirty_equals.IsIP
++
+ ::: dirty_equals.AnyThing
+ 
+ ::: dirty_equals.IsOneOf
+diff --git a/tests/test_other.py b/tests/test_other.py
+index 2fe20ca..542f174 100644
+--- a/tests/test_other.py
++++ b/tests/test_other.py
+@@ -1,8 +1,9 @@
++import ipaddress
+ import uuid
+ 
+ import pytest
+ 
+-from dirty_equals import FunctionCheck, IsJson, IsUUID
++from dirty_equals import FunctionCheck, IsIP, IsJson, IsUUID
+ 
+ 
+ @pytest.mark.parametrize(
+@@ -128,3 +129,56 @@ def test_equals_function_fail():
+ def test_json_both():
+     with pytest.raises(TypeError, match='IsJson requires either an argument or kwargs, not both'):
+         IsJson(1, a=2)
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('192.168.0.1', IsIP()),
++        ('192.168.0.1', IsIP),
++        ('192.168.0.1', IsIP(4)),
++        ('2001:db8::1', IsIP(6)),
++        ('192.168.0.0/24', IsIP(4)),
++        ('192.168.0.0/24', IsIP(4, netmask=24)),
++        ('192.168.0.0/24', IsIP(4, netmask='255.255.255.0')),
++        ('192.168.0.0/255.255.255.0', IsIP(4, netmask=24)),
++        ('2001:db8::/32', IsIP(6, netmask=32)),
++        ('2001:db8::/32', IsIP(6, netmask='ffff:ffff::')),
++        (b'\xc0\xa8\x00\x01', IsIP(4)),
++        (b'\x20\x01\x0d\xb8\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01', IsIP(6)),
++        (3232235521, IsIP(4)),
++        (ipaddress.ip_address('192.168.0.1'), IsIP(4)),
++        (ipaddress.ip_network('192.168.0.0/24'), IsIP(4, netmask=24)),
++        (ipaddress.ip_address('2001:db8::1'), IsIP(6)),
++    ],
++)
++def test_is_ip_true(other, dirty):
++    assert other == dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('foobar', IsIP()),
++        ([1, 2, 3], IsIP()),
++        (None, IsIP()),
++        ('192.168.0.1', IsIP(6)),
++        ('2001:db8::1', IsIP(4)),
++        ('192.168.0.0/16', IsIP(4, netmask=24)),
++        ('2001:db8::/64', IsIP(6, netmask=32)),
++        (b'\xc0\xa8\x00\x01', IsIP(6)),
++    ],
++)
++def test_is_ip_false(other, dirty):
++    assert other != dirty
++
++
++def test_is_ip_netmask_requires_version():
++    with pytest.raises(TypeError, match='To check the netmask you must specify the IP version'):
++        IsIP(netmask=24)
++
++
++def test_is_ip_repr():
++    assert repr(IsIP()) == 'IsIP()'
++    assert repr(IsIP(4)) == 'IsIP(4)'
++    assert repr(IsIP(4, netmask=24)) == 'IsIP(4, netmask=24)'

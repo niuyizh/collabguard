@@ -1,0 +1,175 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214ebdaf0216b8c15f4d434086de047ca2596..74fa4b041f3a1ea7e68c88e1c89d739f8be16b73 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsJson, IsURL, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -69,6 +69,7 @@ __all__ = (
+     'FunctionCheck',
+     'IsJson',
+     'IsUUID',
++    'IsURL',
+     # strings
+     'IsStr',
+     'IsBytes',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..e6df1692347191de469b56a8d9a985103fe56397 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,5 +1,6 @@
+ import json
+-from typing import Any, Callable, TypeVar, overload
++from typing import Any, Callable, List, Optional, TypeVar, Union, overload
++from urllib.parse import urlparse
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+@@ -145,3 +146,58 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++class IsURL(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid URL, optionally checking the protocol and/or domain.
++    """
++
++    def __init__(self, protocol: Union[str, List[str], None] = None, domain: Optional[str] = None):
++        """
++        Args:
++            protocol: The protocol (or list of protocols) the URL must use, if omitted, any protocol is accepted.
++            domain: The domain (netloc, including port if present) the URL must use, if omitted, any domain is
++                accepted.
++
++        ```py title="IsURL"
++        from dirty_equals import IsURL
++
++        assert 'http://example.com' == IsURL
++        assert 'https://example.com/path?query=1' == IsURL
++        assert 'https://example.com' == IsURL(protocol='https')
++        assert 'https://example.com' == IsURL(protocol=['http', 'https'])
++        assert 'https://example.com' == IsURL(domain='example.com')
++        assert 'https://example.com' == IsURL('https', 'example.com')
++        assert 'http://example.com' != IsURL(protocol='https')
++        assert 'https://other.com' != IsURL(domain='example.com')
++        assert 'not a url' != IsURL
++        ```
++        """
++        self.protocol: Union[str, List[str], None] = protocol
++        self.domain: Optional[str] = domain
++        super().__init__(*[arg for arg in (protocol, domain) if arg is not None])
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++
++        try:
++            parsed = urlparse(other)
++        except ValueError:
++            return False
++
++        if not parsed.scheme or not parsed.netloc:
++            return False
++
++        if self.protocol is not None:
++            if isinstance(self.protocol, str):
++                if parsed.scheme != self.protocol:
++                    return False
++            elif parsed.scheme not in self.protocol:
++                return False
++
++        if self.domain is not None and parsed.netloc != self.domain:
++            return False
++
++        return True
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c89b7761cf747d524d33f7443de30a260b0..651e6e3f8e13b5e17bde28b234a18d967fa93dfe 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -8,6 +8,8 @@
+ 
+ ::: dirty_equals.IsUUID
+ 
++::: dirty_equals.IsURL
++
+ ::: dirty_equals.AnyThing
+ 
+ ::: dirty_equals.IsOneOf
+diff --git a/tests/test_url.py b/tests/test_url.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..689976cc66ad658b340c534e68857f889db5f138
+--- /dev/null
++++ b/tests/test_url.py
+@@ -0,0 +1,64 @@
++import pytest
++
++from dirty_equals import IsURL
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('http://example.com', IsURL),
++        ('https://example.com/path?query=1#frag', IsURL),
++        ('ftp://example.com', IsURL),
++        ('https://example.com', IsURL('https')),
++        ('https://example.com', IsURL(protocol='https')),
++        ('http://example.com', IsURL(['http', 'https'])),
++        ('https://example.com', IsURL(['http', 'https'])),
++        ('https://example.com', IsURL(domain='example.com')),
++        ('https://example.com:8080/path', IsURL(domain='example.com:8080')),
++        ('https://example.com', IsURL('https', 'example.com')),
++        ('https://example.com', IsURL(protocol='https', domain='example.com')),
++    ],
++)
++def test_is_url_true(other, dirty):
++    assert other == dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('not a url', IsURL),
++        ('', IsURL),
++        ('example.com', IsURL),
++        ('/just/a/path', IsURL),
++        (123, IsURL),
++        (None, IsURL),
++        (['http://example.com'], IsURL),
++        ('http://example.com', IsURL('https')),
++        ('http://example.com', IsURL(['https', 'ftp'])),
++        ('https://other.com', IsURL(domain='example.com')),
++        ('https://example.com:8080', IsURL(domain='example.com')),
++        ('http://example.com', IsURL('https', 'example.com')),
++        ('https://example.com', IsURL('https', 'other.com')),
++    ],
++)
++def test_is_url_false(other, dirty):
++    assert other != dirty
++
++
++@pytest.mark.parametrize(
++    'dirty,expected_repr',
++    [
++        (IsURL, 'IsURL'),
++        (IsURL('https'), "IsURL('https')"),
++        (IsURL(domain='example.com'), "IsURL('example.com')"),
++        (IsURL('https', 'example.com'), "IsURL('https', 'example.com')"),
++    ],
++)
++def test_is_url_repr(dirty, expected_repr):
++    assert repr(dirty) == expected_repr
++
++
++def test_is_url_value():
++    dirty = IsURL('https')
++    assert 'https://example.com' == dirty
++    assert dirty.value == 'https://example.com'

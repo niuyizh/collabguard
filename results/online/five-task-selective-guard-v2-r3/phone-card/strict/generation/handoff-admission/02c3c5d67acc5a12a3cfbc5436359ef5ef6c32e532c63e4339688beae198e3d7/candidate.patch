@@ -1,0 +1,130 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214ebdaf0216b8c15f4d434086de047ca2596..cea2b25828bcf84279bba19fb1aea2333b52a6ea 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsJson, IsPhoneNumber, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -69,6 +69,7 @@ __all__ = (
+     'FunctionCheck',
+     'IsJson',
+     'IsUUID',
++    'IsPhoneNumber',
+     # strings
+     'IsStr',
+     'IsBytes',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..c87cd5c1be6171cb0e2ffdc68a5db867aac40e12 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,5 +1,5 @@
+ import json
+-from typing import Any, Callable, TypeVar, overload
++from typing import Any, Callable, Optional, TypeVar, overload
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+@@ -145,3 +145,84 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++class IsPhoneNumber(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid phone number, optionally checking the country.
++    """
++
++    def __init__(self, country_code: Optional[str] = None):
++        """
++        Args:
++            country_code: The country code to check the phone number against, if omitted, any valid
++                international phone number is accepted.
++
++        ```py title="IsPhoneNumber"
++        from dirty_equals import IsPhoneNumber
++
++        assert '+1-555-123-4567' == IsPhoneNumber()
++        assert '555-123-4567' == IsPhoneNumber('US')
++        assert '+44 20 7946 0958' == IsPhoneNumber('GB')
++        assert '555-123-4567' != IsPhoneNumber('GB')
++        ```
++        """
++        self.country_code = country_code.upper() if country_code is not None else None
++        super().__init__(self.country_code if self.country_code is not None else plain_repr('*'))
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++
++        digits = _phone_digits(other)
++        if not digits:
++            return False
++
++        if self.country_code == 'US':
++            return _is_us_phone_number(digits)
++        elif self.country_code == 'GB':
++            return _is_gb_phone_number(digits)
++        else:
++            return _is_generic_phone_number(digits)
++
++
++_PHONE_ALLOWED_CHARS = frozenset('0123456789 -().+')
++
++
++def _phone_digits(value: str) -> str:
++    """
++    Strip formatting characters from a phone number, returning just the digits (and a leading `+`).
++    """
++    value = value.strip()
++    if not value or any(c not in _PHONE_ALLOWED_CHARS for c in value):
++        return ''
++    if value.count('+') > 1 or ('+' in value and not value.startswith('+')):
++        return ''
++    return value.replace('+', '').replace(' ', '').replace('-', '').replace('(', '').replace(')', '').replace('.', '')
++
++
++def _is_us_phone_number(digits: str) -> bool:
++    if len(digits) == 10:
++        # national format, e.g. 555-123-4567
++        return digits[0] not in '01'
++    elif len(digits) == 11:
++        # international format, e.g. +1-555-123-4567
++        return digits[0] == '1' and digits[1] not in '01'
++    else:
++        return False
++
++
++def _is_gb_phone_number(digits: str) -> bool:
++    if len(digits) == 11:
++        # national format, e.g. 020 7946 0958
++        return digits[0] == '0' and digits[1] != '0'
++    elif len(digits) == 12:
++        # international format, e.g. +44 20 7946 0958
++        return digits.startswith('44') and digits[2] != '0'
++    else:
++        return False
++
++
++def _is_generic_phone_number(digits: str) -> bool:
++    # generic international format: country code followed by 7-15 digits
++    return 9 <= len(digits) <= 16
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c89b7761cf747d524d33f7443de30a260b0..37cb2861ac31a23ed35a36ac7656e5e0d02a1f11 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -8,6 +8,8 @@
+ 
+ ::: dirty_equals.IsUUID
+ 
++::: dirty_equals.IsPhoneNumber
++
+ ::: dirty_equals.AnyThing
+ 
+ ::: dirty_equals.IsOneOf

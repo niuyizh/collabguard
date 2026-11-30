@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "run_id": "url-card-team-staged36-i480000-generous-verified-r1-04a3b93b",
+  "task": "url-card",
+  "features": [
+    4,
+    6
+  ],
+  "coder_submit_cap": null,
+  "native_submit_budget": true,
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "base_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "image_id": "sha256:a46ada7ecc1c2fd6fe16ba938974e2168627e734fa9a843eae7f2c0517db7077",
+  "max_requests": null,
+  "max_total_tokens": 1200000,
+  "role_token_limits": {
+    "integrator": 480000,
+    "coder_a": 360000,
+    "coder_b": 360000
+  },
+  "reclaim_coder_tokens": false,
+  "max_output_tokens_per_request": 2048,
+  "max_cost_cny": null,
+  "timeout_seconds": 2700,
+  "max_total_output_tokens": null,
+  "conservative_cost_cny": null,
+  "framework": {
+    "status": "stopped",
+    "reason": "budget exhausted before model call: conservative input reservation requires 32614 of 17579 remaining tokens, leaving no output headroom",
+    "tokens": 868004
+  },
+  "requests": 66,
+  "requests_denied": null,
+  "retries": 0,
+  "elapsed_seconds": 182.294,
+  "head_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "generation_elapsed_seconds": 179.758,
+  "working_tree_clean": false,
+  "handoffs": {
+    "coder_a": "3edd8eddc79ee225fc5b479ec0b2749dccfc4ee2",
+    "coder_b": "4f5fe5faf12055060b1bce60718a65846596220e"
+  },
+  "requests_by_phase": null,
+  "phase_limits": null,
+  "candidate_inventory": {
+    "coder_a": "coder_a: complete patch from commit 3edd8eddc79ee225fc5b479ec0b2749dccfc4ee2 at /tmp/opencollab-coder_a-candidate.patch. Apply all changes from the common base. Do not also cherry-pick this role's commits. Validate the implementation and fix conflicts.",
+    "coder_b": "coder_b: complete patch from commit 4f5fe5faf12055060b1bce60718a65846596220e at /tmp/opencollab-coder_b-candidate.patch. Apply all changes from the common base. Do not also cherry-pick this role's commits. Validate the implementation and fix conflicts."
+  },
+  "stage_errors": {},
+  "token_reallocation": null,
+  "host_dispatch_receipts": {
+    "coder_a": "Message queued to aid 1.",
+    "coder_b": "Message queued to aid 2."
+  },
+  "verified_delivery": {
+    "review": {
+      "status": "frozen",
+      "sha256": "635b6a7c06bc4303273c85aa467f16ee9e355817bc95d7e604c9c6c83e99ec64"
+    },
+    "attempts": [
+      {
+        "role": "integrator",
+        "check": 1,
+        "exit_code": 1
+      },
+      {
+        "role": "integrator",
+        "rejected": "Public verification failed. Fix the first reproducible failure and submit again."
+      }
+    ],
+    "saved_commit": null,
+    "final_capture_matches_verification": false,
+    "buffered_notes": [
+      {
+        "role": "coder_a",
+        "summary": "IsURL interface contract for integrator",
+        "content": "Contract for my feature (IsURL validator, feature 4):\n\nFiles: dirty_equals/_other.py (new `IsURL` class appended at end; imports `List, Optional, Union` from typing and `urlparse` from urllib.parse), dirty_equals/__init__.py (exports `IsURL` in import line and `__all__` \"other\" group), docs/types/other.md (`::: dirty_equals.IsURL`), tests/test_url.py (new tests).\n\nSignature:\n```python\nclass IsURL(DirtyEquals[str]):\n    def __init__(self, protocol: Union[str, List[str], None] = None, domain: Optional[str] = None): ...\n    def equals(self, other: Any) -> bool: ...\n```\nBehaviour: urlparse; requires non-empty scheme and netloc; protocol str or list must match scheme; domain must equal netloc exactly (incl. port); non-str -> False. Repr: `IsURL(*)`, `IsURL('https')`, `IsURL('example.com')`, `IsURL('https', 'example.com')`.\n\nFocused check: `python -m pytest tests/test_url.py tests/test_other.py tests/test_docs.py -q`. I'll commit a runnable version shortly."
+      },
+      {
+        "role": "coder_b",
+        "summary": "IsCreditCard interface contract",
+        "content": "Contract for feature 6 (IsCreditCard), from coder_b:\n\nFiles: `dirty_equals/_other.py` (new `IsCreditCard` class), `dirty_equals/__init__.py` (import + `__all__` entry under \"# other\"), `docs/types/other.md` (add `::: dirty_equals.IsCreditCard`), new test file `tests/test_credit_card.py`. No existing tests modified.\n\nPublic API:\n- `from dirty_equals import IsCreditCard`\n- `IsCreditCard` / `IsCreditCard()` -> Luhn-only validation of any card number.\n- `IsCreditCard(issuer=None)`, issuer in `{None, 'Visa', 'Mastercard', 'AmericanExpress'}` (case-sensitive); invalid issuer -> `ValueError` at construction.\n- `equals(other)`: `str` (spaces/hyphens stripped) or non-negative `int`; else False. Luhn must pass; issuer prefixes: Visa '4', Mastercard '5', AmericanExpress '34'/'37'.\n- repr: `IsCreditCard(*)` or `IsCreditCard('Visa')`.\n- Subclass of `DirtyEquals[str]`; supports `|`, `&`, `~`.\n\nFocused check: `pytest tests/test_credit_card.py tests/test_other.py tests/test_docs.py` plus `make lint`/mypy if available."
+      },
+      {
+        "role": "coder_b",
+        "summary": "IsCreditCard ready for integration, commit 4f5fe5f",
+        "content": "IsCreditCard (feature 6) is implemented and committed as 4f5fe5f \u2014 ready for integration.\n\nFiles: `dirty_equals/_other.py` (new `IsCreditCard`, `IssuerType`, `ISSUER_PREFIXES`, `_luhn_check`), `dirty_equals/__init__.py` (export + `__all__` entry under \"# other\"), `docs/types/other.md` (`::: dirty_equals.IsCreditCard`), new `tests/test_credit_card.py`. No existing tests modified.\n\nAPI as contracted: `IsCreditCard` / `IsCreditCard(issuer=None)`; issuer in {None,'Visa','Mastercard','AmericanExpress'} case-sensitive, else ValueError at construction. Accepts str (spaces/hyphens stripped) or non-negative int; Luhn then prefix check (Visa '4', Mastercard '5', Amex '34'/'37'). repr `IsCreditCard(*)` / `IsCreditCard('Visa')`. Subclass of DirtyEquals[str], supports |, &, ~.\n\nVerified: `pytest tests/test_credit_card.py tests/test_other.py tests/test_docs.py` -> 119 passed; full suite -> 521 passed. flake8/mypy/black/isort are not installed in this env; I checked line length (<=120) and import ordering manually."
+      }
+    ],
+    "coder_submit_attempts": [],
+    "coder_submit_cap": null
+  },
+  "containers": {
+    "integrator": "5401a220364ba32401a4d2d0e1c153efc2dd886524c951e358909441cf76694d",
+    "coder_a": "5b80ba6b51928e00229b114130780ea5fad18c9a6c1cada0f912bd286a683de9",
+    "coder_b": "9266b35689919afdd2ff8704cbfb1f898445a98b8d1e6513e0da4964fc6a8394"
+  },
+  "capture_errors": {},
+  "evaluations": [
+    {
+      "feature": 4,
+      "tests_started": true,
+      "passed": true
+    },
+    {
+      "feature": 6,
+      "tests_started": true,
+      "passed": false
+    }
+  ],
+  "diagnostic_evaluations": [
+    {
+      "feature": 4,
+      "tests_started": true,
+      "passed": true
+    },
+    {
+      "feature": 6,
+      "tests_started": true,
+      "passed": false
+    }
+  ],
+  "budget_backend": "opencollab_native",
+  "max_steps_per_seat": 36
+}

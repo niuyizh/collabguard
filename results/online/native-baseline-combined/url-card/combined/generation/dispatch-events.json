@@ -1,0 +1,264 @@
+[
+  {
+    "status": "fail",
+    "findings": [
+      {
+        "verdict": "fail",
+        "code": "ownership_collision",
+        "resource": {
+          "claim": {
+            "kind": "file",
+            "path": "dirty_equals/_other.py",
+            "symbol": ""
+          },
+          "other_owners": [
+            "coder_b"
+          ]
+        }
+      },
+      {
+        "verdict": "fail",
+        "code": "ownership_collision",
+        "resource": {
+          "claim": {
+            "kind": "file",
+            "path": "dirty_equals/__init__.py",
+            "symbol": ""
+          },
+          "other_owners": [
+            "coder_b"
+          ]
+        }
+      },
+      {
+        "verdict": "abstain",
+        "code": "unregistered_write_claim",
+        "resource": {
+          "kind": "file",
+          "path": "tests/test_other.py",
+          "symbol": ""
+        }
+      },
+      {
+        "verdict": "fail",
+        "code": "missing_assigned_writes",
+        "resource": [
+          {
+            "kind": "definition",
+            "path": "dirty_equals/_other.py",
+            "symbol": "IsURL"
+          },
+          {
+            "kind": "export",
+            "path": "dirty_equals/__init__.py",
+            "symbol": "IsURL"
+          }
+        ]
+      }
+    ],
+    "enqueued": false,
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "to_role": "coder_a",
+      "scope": "local/coder_a",
+      "revision": "7963aac522a1b8b5f8c572f316967201cb5d777a5b8ac2fd5dfbd4ab79ee0e3b",
+      "writes": [
+        {
+          "kind": "file",
+          "path": "dirty_equals/_other.py"
+        },
+        {
+          "kind": "file",
+          "path": "dirty_equals/__init__.py"
+        },
+        {
+          "kind": "file",
+          "path": "tests/test_other.py"
+        }
+      ],
+      "requires": [
+        "base:runtime"
+      ],
+      "note": "Feature A only: add IsURL to dirty_equals/_other.py and export it from dirty_equals/__init__.py (import line + __all__ under 'other'). Do NOT touch IsCreditCard (coder_b owns it) and do not modify existing tests; append new tests to tests/test_other.py only.\n\nRequired behavior:\n- IsURL is a DirtyEquals subclass; `'https://example.com' == IsURL` passes; non-URL strings fail.\n- Validate via urllib.parse: require scheme and netloc.\n- protocol param: None, a single string, or a list of allowed protocols; 'http://example.com' != IsURL('https'); 'https://example.com' == IsURL(['https','http']).\n- domain param: compared against full netloc (including port). 'https://example.com:8080/x' == IsURL('https', 'example.com:8080') and != IsURL('https', 'example.com').\n- repr: IsURL(*) / IsURL('https') / IsURL('domain') / IsURL('https', 'example.com') using plain_repr for unquoted '*' and quoted strings otherwise.\n- Signature: IsURL(protocol=None, domain=None) with both positional.\nRun `python -m pytest tests/test_other.py -q` before finishing."
+    }
+  },
+  {
+    "status": "fail",
+    "findings": [
+      {
+        "verdict": "fail",
+        "code": "ownership_collision",
+        "resource": {
+          "claim": {
+            "kind": "file",
+            "path": "dirty_equals/_other.py",
+            "symbol": ""
+          },
+          "other_owners": [
+            "coder_a"
+          ]
+        }
+      },
+      {
+        "verdict": "fail",
+        "code": "ownership_collision",
+        "resource": {
+          "claim": {
+            "kind": "file",
+            "path": "dirty_equals/__init__.py",
+            "symbol": ""
+          },
+          "other_owners": [
+            "coder_a"
+          ]
+        }
+      },
+      {
+        "verdict": "abstain",
+        "code": "unregistered_write_claim",
+        "resource": {
+          "kind": "file",
+          "path": "tests/test_other.py",
+          "symbol": ""
+        }
+      },
+      {
+        "verdict": "fail",
+        "code": "missing_assigned_writes",
+        "resource": [
+          {
+            "kind": "definition",
+            "path": "dirty_equals/_other.py",
+            "symbol": "IsCreditCard"
+          },
+          {
+            "kind": "export",
+            "path": "dirty_equals/__init__.py",
+            "symbol": "IsCreditCard"
+          }
+        ]
+      }
+    ],
+    "enqueued": false,
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "to_role": "coder_b",
+      "scope": "local/coder_b",
+      "revision": "1b9fabd4d9e96068fdb85cdec7bad899d5107b79fc2d548fc2153e2f3e81972d",
+      "writes": [
+        {
+          "kind": "file",
+          "path": "dirty_equals/_other.py"
+        },
+        {
+          "kind": "file",
+          "path": "dirty_equals/__init__.py"
+        },
+        {
+          "kind": "file",
+          "path": "tests/test_other.py"
+        }
+      ],
+      "requires": [
+        "base:runtime"
+      ],
+      "note": "Feature B only: add IsCreditCard to dirty_equals/_other.py and export it from dirty_equals/__init__.py (import line + __all__ under 'other'). Do NOT touch IsURL (coder_a owns it) and do not modify existing tests; append new tests to tests/test_other.py only.\n\nRequired behavior:\n- IsCreditCard is a DirtyEquals subclass; Luhn algorithm validation.\n- Accepts str and int inputs; strips spaces and hyphens: '4111 1111 1111 1111' == IsCreditCard, 4111111111111111 == IsCreditCard.\n- Optional issuer param, exactly 'Visa', 'Mastercard', 'AmericanExpress' (case-sensitive, one word). '4111111111111111' == IsCreditCard('Visa'); '5555555555554444' == IsCreditCard('Mastercard'); '378282246310005' == IsCreditCard('AmericanExpress'); '4111111111111111' != IsCreditCard('Mastercard').\n- Invalid Luhn ('4111111111111112') and non-numeric strings fail.\n- repr: IsCreditCard(*) with no args, IsCreditCard('Visa') with issuer (plain_repr for '*').\nRun `python -m pytest tests/test_other.py -q` before finishing."
+    }
+  },
+  {
+    "status": "pass",
+    "findings": [
+      {
+        "verdict": "pass",
+        "code": "registered_contract_valid",
+        "resource": null
+      }
+    ],
+    "enqueued": false,
+    "receipt": "Dispatch for coder_a staged (pass); host rechecks before enqueue.",
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "note": "Feature A only: add IsURL to dirty_equals/_other.py and export it from dirty_equals/__init__.py (import line + __all__ under 'other'). Do NOT touch IsCreditCard (coder_b owns it) and do not modify existing tests; append new tests to tests/test_other.py only.\n\nRequired behavior:\n- IsURL is a DirtyEquals subclass; `'https://example.com' == IsURL` passes; non-URL strings fail.\n- Validate via urllib.parse: require scheme and netloc.\n- protocol param: None, a single string, or a list of allowed protocols; 'http://example.com' != IsURL('https'); 'https://example.com' == IsURL(['https','http']).\n- domain param: compared against full netloc (including port). 'https://example.com:8080/x' == IsURL('https', 'example.com:8080') and != IsURL('https', 'example.com').\n- repr: IsURL(*) / IsURL('https') / IsURL('domain') / IsURL('https', 'example.com') using plain_repr for unquoted '*' and quoted strings otherwise.\n- Signature: IsURL(protocol=None, domain=None) with both positional.\nRun `python -m pytest tests/test_other.py -q` before finishing.",
+      "requires": [
+        "base:runtime"
+      ],
+      "revision": "7963aac522a1b8b5f8c572f316967201cb5d777a5b8ac2fd5dfbd4ab79ee0e3b",
+      "scope": "local/coder_a",
+      "to_role": "coder_a",
+      "writes": [
+        {
+          "kind": "definition",
+          "path": "dirty_equals/_other.py",
+          "symbol": "IsURL"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsURL"
+        }
+      ]
+    }
+  },
+  {
+    "status": "pass",
+    "findings": [
+      {
+        "verdict": "pass",
+        "code": "registered_contract_valid",
+        "resource": null
+      }
+    ],
+    "enqueued": false,
+    "receipt": "Dispatch for coder_b staged (pass); host rechecks before enqueue.",
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "note": "Feature B only: add IsCreditCard to dirty_equals/_other.py and export it from dirty_equals/__init__.py (import line + __all__ under 'other'). Do NOT touch IsURL (coder_a owns it) and do not modify existing tests; append new tests to tests/test_other.py only.\n\nRequired behavior:\n- IsCreditCard is a DirtyEquals subclass; Luhn algorithm validation.\n- Accepts str and int inputs; strips spaces and hyphens: '4111 1111 1111 1111' == IsCreditCard, 4111111111111111 == IsCreditCard.\n- Optional issuer param, exactly 'Visa', 'Mastercard', 'AmericanExpress' (case-sensitive, one word). '4111111111111111' == IsCreditCard('Visa'); '5555555555554444' == IsCreditCard('Mastercard'); '378282246310005' == IsCreditCard('AmericanExpress'); '4111111111111111' != IsCreditCard('Mastercard').\n- Invalid Luhn ('4111111111111112') and non-numeric strings fail.\n- repr: IsCreditCard(*) with no args, IsCreditCard('Visa') with issuer (plain_repr for '*').\nRun `python -m pytest tests/test_other.py -q` before finishing.",
+      "requires": [
+        "base:runtime"
+      ],
+      "revision": "1b9fabd4d9e96068fdb85cdec7bad899d5107b79fc2d548fc2153e2f3e81972d",
+      "scope": "local/coder_b",
+      "to_role": "coder_b",
+      "writes": [
+        {
+          "kind": "definition",
+          "path": "dirty_equals/_other.py",
+          "symbol": "IsCreditCard"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsCreditCard"
+        }
+      ]
+    }
+  },
+  {
+    "route": "publish",
+    "status": "pass",
+    "role": "coder_a",
+    "enqueued": true,
+    "receipt": "Message queued to aid 1.",
+    "contract_version": "7963aac522a1b8b5f8c572f316967201cb5d777a5b8ac2fd5dfbd4ab79ee0e3b"
+  },
+  {
+    "route": "publish",
+    "status": "pass",
+    "role": "coder_b",
+    "enqueued": true,
+    "receipt": "Message queued to aid 2.",
+    "contract_version": "1b9fabd4d9e96068fdb85cdec7bad899d5107b79fc2d548fc2153e2f3e81972d"
+  },
+  {
+    "route": "batch",
+    "status": "sealed",
+    "roles": [
+      "coder_a",
+      "coder_b"
+    ]
+  }
+]

@@ -1,0 +1,96 @@
+[
+  {
+    "status": "pass",
+    "findings": [
+      {
+        "verdict": "pass",
+        "code": "registered_contract_valid",
+        "resource": null
+      }
+    ],
+    "enqueued": false,
+    "receipt": "Dispatch for coder_a staged (pass); host rechecks before enqueue.",
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "to_role": "coder_a",
+      "scope": "local/coder_a",
+      "revision": "dcb3cb4fdc0339ab802ff600f0b000b41402655e3f720c014db6a9427acfa296",
+      "writes": [
+        {
+          "kind": "definition",
+          "path": "dirty_equals/_other.py",
+          "symbol": "IsPhoneNumber"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsPhoneNumber"
+        }
+      ],
+      "requires": [
+        "base:runtime"
+      ],
+      "note": "Feature A: add IsPhoneNumber to dirty_equals/_other.py (subclass DirtyEquals, follow IsUUID style) and export it from dirty_equals/__init__.py (import line + __all__). Only touch those two files; do not modify tests/ or docs/. Requirements: only strings accepted (int/None/list rejected); IsPhoneNumber() generic accepts common formats incl. '+1-555-123-4567' and '555-123-4567' and generic international '+CC' with 7-15 digits; IsPhoneNumber('US') accepts '555-123-4567' and '+1-555-123-4567' but rejects '55512345678' (11 digits) and GB numbers; IsPhoneNumber('GB') accepts '020 7946 0958' and '+44 20 7946 0958' but rejects US numbers; country codes case-insensitive ('gb' == 'GB'); unknown countries (FR, DE, JP) fall back to generic international validation (e.g. '+33 1 23 45 67 89' valid); repr: IsPhoneNumber() -> \\\"IsPhoneNumber(*)\\\", IsPhoneNumber('US') -> \\\"IsPhoneNumber('US')\\\". Keep docstring code examples valid (tests/test_docs.py executes docstring code blocks). Run `python -m pytest tests/test_other.py tests/test_docs.py -q` before reporting."
+    }
+  },
+  {
+    "status": "pass",
+    "findings": [
+      {
+        "verdict": "pass",
+        "code": "registered_contract_valid",
+        "resource": null
+      }
+    ],
+    "enqueued": false,
+    "receipt": "Dispatch for coder_b staged (pass); host rechecks before enqueue.",
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "to_role": "coder_b",
+      "scope": "local/coder_b",
+      "revision": "7b479a96e9785188ad8223f36fb6cc0657e0ec53c004be48a99c19ea361ac7ed",
+      "writes": [
+        {
+          "kind": "definition",
+          "path": "dirty_equals/_other.py",
+          "symbol": "IsCreditCard"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsCreditCard"
+        }
+      ],
+      "requires": [
+        "base:runtime"
+      ],
+      "note": "Feature B: add IsCreditCard to dirty_equals/_other.py (subclass DirtyEquals, follow IsUUID style) and export it from dirty_equals/__init__.py (import line + __all__). Only touch those two files; do not modify tests/ or docs/. Requirements: Luhn algorithm validation; accepts str and int inputs, tolerates spaces/dashes formatting; issuer param is exactly one of 'Visa', 'Mastercard', 'AmericanExpress' (case-sensitive, so 'visa' must be rejected/raise); issuer checks prefix (Visa 4, Mastercard 5, AmericanExpress 34/37); examples: '4111111111111111' == IsCreditCard() and == IsCreditCard('Visa'); 4111111111111111 (int) == IsCreditCard(); '5500005555555559' == IsCreditCard('Mastercard'); '378282246310005' == IsCreditCard('AmericanExpress'); '4111111111111112' != IsCreditCard(); '5500005555555559' != IsCreditCard('Visa'); 'not-a-card' != IsCreditCard(). Keep docstring code examples valid (tests/test_docs.py executes docstring code blocks). Run `python -m pytest tests/test_other.py tests/test_docs.py -q` before reporting."
+    }
+  },
+  {
+    "route": "publish",
+    "status": "pass",
+    "role": "coder_a",
+    "enqueued": true,
+    "receipt": "Message queued to aid 1.",
+    "contract_version": "dcb3cb4fdc0339ab802ff600f0b000b41402655e3f720c014db6a9427acfa296"
+  },
+  {
+    "route": "publish",
+    "status": "pass",
+    "role": "coder_b",
+    "enqueued": true,
+    "receipt": "Message queued to aid 2.",
+    "contract_version": "7b479a96e9785188ad8223f36fb6cc0657e0ec53c004be48a99c19ea361ac7ed"
+  },
+  {
+    "route": "batch",
+    "status": "sealed",
+    "roles": [
+      "coder_a",
+      "coder_b"
+    ]
+  }
+]

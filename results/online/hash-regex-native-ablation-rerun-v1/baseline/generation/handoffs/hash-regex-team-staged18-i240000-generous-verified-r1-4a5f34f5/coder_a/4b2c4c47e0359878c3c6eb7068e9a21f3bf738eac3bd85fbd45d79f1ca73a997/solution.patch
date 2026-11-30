@@ -1,0 +1,138 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214e..86b0ee9 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsHash, IsJson, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -69,6 +69,7 @@ __all__ = (
+     'FunctionCheck',
+     'IsJson',
+     'IsUUID',
++    'IsHash',
+     # strings
+     'IsStr',
+     'IsBytes',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b8379..5793324 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,4 +1,6 @@
++import hashlib
+ import json
++import string
+ from typing import Any, Callable, TypeVar, overload
+ from uuid import UUID
+ 
+@@ -145,3 +147,34 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++class IsHash(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid hash of a given algorithm.
++    """
++
++    def __init__(self, algorithm: str):
++        """
++        Args:
++            algorithm: The algorithm to use, e.g. 'md5', 'sha1', 'sha256', etc.
++
++        ```py title="IsHash"
++        from dirty_equals import IsHash
++
++        assert 'd41d8cd98f00b204e9800998ecf8427e' == IsHash('md5')
++        assert 'da39a3ee5e6b4b0d3255bfef95601890afd80709' == IsHash('sha1')
++        assert 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' == IsHash('sha256')
++        ```
++        """
++        self.algorithm = algorithm
++        super().__init__(algorithm)
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++        try:
++            hash_length = hashlib.new(self.algorithm).digest_size * 2
++        except ValueError:
++            raise ValueError(f'Unknown hash algorithm: {self.algorithm!r}')
++        return len(other) == hash_length and all(c in string.hexdigits for c in other)
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c8..780b7fb 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -8,6 +8,8 @@
+ 
+ ::: dirty_equals.IsUUID
+ 
++::: dirty_equals.IsHash
++
+ ::: dirty_equals.AnyThing
+ 
+ ::: dirty_equals.IsOneOf
+diff --git a/tests/test_is_hash.py b/tests/test_is_hash.py
+new file mode 100644
+index 0000000..021798c
+--- /dev/null
++++ b/tests/test_is_hash.py
+@@ -0,0 +1,52 @@
++import pytest
++
++from dirty_equals import IsHash
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('d41d8cd98f00b204e9800998ecf8427e', IsHash('md5')),
++        ('D41D8CD98F00B204E9800998ECF8427E', IsHash('md5')),
++        ('da39a3ee5e6b4b0d3255bfef95601890afd80709', IsHash('sha1')),
++        ('d14a028c2a3a2bc9476102bb288234c415a2b01f828ea62ac5b3e42f', IsHash('sha224')),
++        ('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', IsHash('sha256')),
++        (
++            '38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b',
++            IsHash('sha384'),
++        ),
++        (
++            'cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e',
++            IsHash('sha512'),
++        ),
++        ('d41d8cd98f00b204e9800998ecf8427e', IsHash('MD5')),
++    ],
++)
++def test_is_hash_true(other, dirty):
++    assert other == dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('d41d8cd98f00b204e9800998ecf8427', IsHash('md5')),
++        ('d41d8cd98f00b204e9800998ecf8427e0', IsHash('md5')),
++        ('d41d8cd98f00b204e9800998ecf8427g', IsHash('md5')),
++        ('d41d8cd98f00b204e9800998ecf8427e', IsHash('sha1')),
++        ('da39a3ee5e6b4b0d3255bfef95601890afd80709', IsHash('sha256')),
++        (b'd41d8cd98f00b204e9800998ecf8427e', IsHash('md5')),
++        (123, IsHash('md5')),
++        (None, IsHash('md5')),
++        ('d41d8cd98f00b204e9800998ecf8427e', IsHash('not-an-algorithm')),
++    ],
++)
++def test_is_hash_false(other, dirty):
++    assert other != dirty
++
++
++def test_is_hash_repr():
++    is_hash = IsHash('md5')
++    with pytest.raises(AssertionError):
++        assert 'foobar' == is_hash
++    assert str(is_hash) == "IsHash('md5')"
++    assert str(IsHash('SHA256')) == "IsHash('SHA256')"

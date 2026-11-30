@@ -1,0 +1,217 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214e..253aa58 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsJson, IsURL, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -68,6 +68,7 @@ __all__ = (
+     # other
+     'FunctionCheck',
+     'IsJson',
++    'IsURL',
+     'IsUUID',
+     # strings
+     'IsStr',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b8379..a21b907 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,5 +1,6 @@
+ import json
+-from typing import Any, Callable, TypeVar, overload
++from typing import Any, Callable, List, TypeVar, Union, overload
++from urllib.parse import urlparse
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+@@ -120,6 +121,77 @@ class IsJson(DirtyEquals[JsonType]):
+             return False
+ 
+ 
++class IsURL(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid URL, optionally checking the protocol and/or domain.
++    """
++
++    def __init__(
++        self,
++        protocol: Union[str, List[str], None] = None,
++        domain: Union[str, List[str], None] = None,
++    ):
++        """
++        Args:
++            protocol: The protocol (or list of protocols) the URL must use, e.g. `'https'` or `['http', 'https']`.
++                If omitted, any protocol is accepted.
++            domain: The domain (or list of domains) the URL must use, e.g. `'example.com'`.
++                Comparison is made against the full netloc, so a port may be included, e.g. `'example.com:8080'`.
++                If omitted, any domain is accepted.
++
++        ```py title="IsURL"
++        from dirty_equals import IsURL
++
++        assert 'https://example.com' == IsURL
++        assert 'https://example.com' == IsURL(protocol='https')
++        assert 'https://example.com' == IsURL(domain='example.com')
++        assert 'https://example.com' == IsURL(protocol='https', domain='example.com')
++        assert 'https://example.com' == IsURL(protocol=['http', 'https'])
++        assert 'http://example.com' != IsURL(protocol='https')
++        assert 'https://example.com:8080' == IsURL(domain='example.com:8080')
++        assert 'not a url' != IsURL
++        ```
++        """
++        self.protocols = _to_lower_list(protocol)
++        self.domains = _to_lower_list(domain)
++
++        repr_args: List[Any] = []
++        if protocol is not None:
++            repr_args.append(protocol)
++        if domain is not None:
++            repr_args.append(domain)
++        super().__init__(*(repr_args or [plain_repr('*')]))
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++
++        try:
++            parsed = urlparse(other)
++        except ValueError:
++            return False
++
++        if not parsed.scheme or not parsed.netloc:
++            return False
++
++        if self.protocols is not None and parsed.scheme.lower() not in self.protocols:
++            return False
++
++        if self.domains is not None and parsed.netloc.lower() not in self.domains:
++            return False
++
++        return True
++
++
++def _to_lower_list(value: Union[str, List[str], None]) -> Union[List[str], None]:
++    if value is None:
++        return None
++    elif isinstance(value, str):
++        return [value.lower()]
++    else:
++        return [v.lower() for v in value]
++
++
+ class FunctionCheck(DirtyEquals[Any]):
+     """
+     Use a function to check if a value "equals" whatever you want to check
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c8..94e08b7 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -6,6 +6,8 @@
+ 
+ ::: dirty_equals.IsJson
+ 
++::: dirty_equals.IsURL
++
+ ::: dirty_equals.IsUUID
+ 
+ ::: dirty_equals.AnyThing
+diff --git a/tests/test_url.py b/tests/test_url.py
+new file mode 100644
+index 0000000..aee135d
+--- /dev/null
++++ b/tests/test_url.py
+@@ -0,0 +1,87 @@
++import pytest
++
++from dirty_equals import IsURL
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('https://example.com', IsURL),
++        ('https://example.com', IsURL()),
++        ('http://example.com', IsURL),
++        ('ftp://example.com', IsURL),
++        ('https://example.com/path?query=1#frag', IsURL),
++        ('https://example.com:8080', IsURL),
++        ('https://example.com', IsURL(protocol='https')),
++        ('https://example.com', IsURL(protocol=['http', 'https'])),
++        ('http://example.com', IsURL(protocol=['http', 'https'])),
++        ('HTTPS://example.com', IsURL(protocol='https')),
++        ('https://example.com', IsURL(domain='example.com')),
++        ('https://example.com', IsURL(domain=['example.com', 'other.com'])),
++        ('https://example.com:8080', IsURL(domain='example.com:8080')),
++        ('https://example.com', IsURL(protocol='https', domain='example.com')),
++        ('https://example.com', IsURL('https', 'example.com')),
++        ('https://example.com', IsURL('https')),
++        ('https://example.com', IsURL(domain='example.com')),
++    ],
++)
++def test_is_url_true(other, dirty):
++    assert other == dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('not a url', IsURL),
++        ('example.com', IsURL),
++        ('/path/only', IsURL),
++        ('', IsURL),
++        (123, IsURL),
++        (None, IsURL),
++        (['https://example.com'], IsURL),
++        ('http://example.com', IsURL(protocol='https')),
++        ('http://example.com', IsURL(protocol=['https', 'ftp'])),
++        ('https://example.com', IsURL(domain='other.com')),
++        ('https://example.com', IsURL(domain=['other.com', 'another.com'])),
++        ('https://example.com:8080', IsURL(domain='example.com')),
++        ('https://example.com', IsURL(protocol='http', domain='example.com')),
++        ('https://example.com', IsURL(protocol='https', domain='other.com')),
++    ],
++)
++def test_is_url_false(other, dirty):
++    assert other != dirty
++
++
++def test_is_url_repr():
++    is_url = IsURL()
++    with pytest.raises(AssertionError):
++        assert 'not a url' == is_url
++    assert str(is_url) == 'IsURL(*)'
++    assert repr(is_url) == 'IsURL(*)'
++
++
++def test_is_url_protocol_repr():
++    is_url = IsURL(protocol='https')
++    with pytest.raises(AssertionError):
++        assert 'http://example.com' == is_url
++    assert str(is_url) == "IsURL('https')"
++
++
++def test_is_url_domain_repr():
++    is_url = IsURL(domain='example.com')
++    with pytest.raises(AssertionError):
++        assert 'https://other.com' == is_url
++    assert str(is_url) == "IsURL('example.com')"
++
++
++def test_is_url_protocol_domain_repr():
++    is_url = IsURL(protocol='https', domain='example.com')
++    with pytest.raises(AssertionError):
++        assert 'http://other.com' == is_url
++    assert str(is_url) == "IsURL('https', 'example.com')"
++
++
++def test_is_url_value():
++    is_url = IsURL(protocol='https')
++    assert 'https://example.com' == is_url
++    assert is_url.value == 'https://example.com'

@@ -1,0 +1,137 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214e..70fa5bb 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsHash, IsJson, IsRegex, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -67,7 +67,9 @@ __all__ = (
+     'IsInstance',
+     # other
+     'FunctionCheck',
++    'IsHash',
+     'IsJson',
++    'IsRegex',
+     'IsUUID',
+     # strings
+     'IsStr',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b8379..d821d31 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,4 +1,5 @@
+ import json
++import re
+ from typing import Any, Callable, TypeVar, overload
+ from uuid import UUID
+ 
+@@ -145,3 +146,103 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++class IsHash(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid cryptographic hash string.
++    """
++
++    _HASH_LENGTHS = {
++        'md5': 32,
++        'sha1': 40,
++        'sha224': 56,
++        'sha256': 64,
++        'sha384': 96,
++        'sha512': 128,
++    }
++
++    def __init__(self, algorithm: str):
++        """
++        Args:
++            algorithm: The hash algorithm to validate against (md5, sha1, sha224, sha256, sha384, sha512).
++
++        ```py title="IsHash"
++        from dirty_equals import IsHash
++
++        assert 'd41d8cd98f00b204e9800998ecf8427e' == IsHash('md5')
++        assert 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' == IsHash('sha256')
++        assert 'invalid' != IsHash('md5')
++        assert 'd41d8cd98f00b204e9800998ecf8427e' != IsHash('sha256')
++        ```
++        """
++        self.algorithm = algorithm
++        super().__init__(plain_repr(f'{algorithm!r}'))
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++
++        algo_lower = self.algorithm.lower()
++        if algo_lower not in self._HASH_LENGTHS:
++            return False
++
++        expected_length = self._HASH_LENGTHS[algo_lower]
++        if len(other) != expected_length:
++            return False
++
++        # Check if all characters are valid hexadecimal
++        return bool(re.fullmatch(r'[0-9a-fA-F]+', other))
++
++
++class IsRegex(DirtyEquals[str]):
++    """
++    A class that checks if a string matches a regular expression pattern.
++    """
++
++    def __init__(self, pattern: str, flags: int = 0):
++        r"""
++        Args:
++            pattern: The regular expression pattern to match against.
++            flags: Optional regex flags (e.g., re.IGNORECASE, re.MULTILINE).
++
++        ```py title="IsRegex"
++        import re
++        from dirty_equals import IsRegex
++
++        assert 'abc123' == IsRegex(r'^[a-z]+\d+$')
++        assert 'ABC123' == IsRegex(r'^[a-z]+\d+$', re.IGNORECASE)
++        assert '123abc' != IsRegex(r'^[a-z]+\d+$')
++        ```
++        """
++        self.pattern = pattern
++        self.flags = flags
++        self.regex = re.compile(pattern, flags)
++        if flags:
++            super().__init__(pattern, flags)
++        else:
++            super().__init__(pattern)
++
++    def equals(self, other: Any) -> bool:
++        if isinstance(other, str):
++            return self.regex.match(other) is not None
++        return False
++
++    def __repr__(self) -> str:
++        # Format pattern with single quotes, escaping internal quotes only
++        # Don't escape backslashes - use the pattern as-is
++        pattern_str = self.pattern.replace("'", "\\'")
++        if self.flags:
++            # Find the flag name from re module, preferring longer names over aliases
++            # (e.g., IGNORECASE over I)
++            flag_name = None
++            best_len = 0
++            for name in dir(re):
++                if getattr(re, name) == self.flags and isinstance(getattr(re, name), int):
++                    if len(name) > best_len:
++                        flag_name = name
++                        best_len = len(name)
++            if flag_name:
++                return f"IsRegex('{pattern_str}', re.{flag_name})"
++            return f"IsRegex('{pattern_str}', {self.flags})"
++        return f"IsRegex('{pattern_str}')"

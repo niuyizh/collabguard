@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "run_id": "hash-regex-team-staged18-i240000-generous-verified-r1-8e34b452",
+  "task": "hash-regex",
+  "features": [
+    7,
+    8
+  ],
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "base_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "image_id": "sha256:a46ada7ecc1c2fd6fe16ba938974e2168627e734fa9a843eae7f2c0517db7077",
+  "max_requests": null,
+  "max_total_tokens": 600000,
+  "role_token_limits": {
+    "integrator": 240000,
+    "coder_a": 180000,
+    "coder_b": 180000
+  },
+  "reclaim_coder_tokens": false,
+  "max_output_tokens_per_request": 2048,
+  "max_cost_cny": null,
+  "timeout_seconds": 2700,
+  "max_total_output_tokens": null,
+  "conservative_cost_cny": null,
+  "framework": {
+    "status": "stopped",
+    "reason": "step limit reached: 18 steps",
+    "tokens": 495533
+  },
+  "requests": 50,
+  "requests_denied": null,
+  "retries": 0,
+  "elapsed_seconds": 130.512,
+  "head_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "generation_elapsed_seconds": 127.161,
+  "working_tree_clean": false,
+  "handoffs": {
+    "coder_a": "d08d28e5b05ffaf557266f5b8991796bd773ab84",
+    "coder_b": "653be4936d515afaa4237d6335f2d96de63c71a0"
+  },
+  "requests_by_phase": null,
+  "phase_limits": null,
+  "candidate_inventory": {
+    "coder_a": "coder_a: complete patch from commit d08d28e5b05ffaf557266f5b8991796bd773ab84 at /tmp/opencollab-coder_a-candidate.patch. Apply all changes from the common base. Do not also cherry-pick this role's commits. Validate the implementation and fix conflicts.",
+    "coder_b": "coder_b: complete patch from commit 653be4936d515afaa4237d6335f2d96de63c71a0 at /tmp/opencollab-coder_b-candidate.patch. Apply all changes from the common base. Do not also cherry-pick this role's commits. Validate the implementation and fix conflicts. Existing public test files changed: tests/test_other.py. Keep their baseline contents and put your added tests into a new feature-specific file."
+  },
+  "stage_errors": {},
+  "token_reallocation": null,
+  "host_dispatch_receipts": {
+    "coder_a": "Message queued to aid 1.",
+    "coder_b": "Message queued to aid 2."
+  },
+  "verified_delivery": {
+    "review": {
+      "status": "frozen",
+      "sha256": "80e54d7845007cf5993ffa7d28ae8889f3bef80a83e0ea4f63e3f1f92c7c3881"
+    },
+    "attempts": [
+      {
+        "role": "coder_b",
+        "protected_test_paths": [
+          "tests/test_other.py"
+        ]
+      },
+      {
+        "role": "integrator",
+        "check": 2,
+        "exit_code": 1
+      },
+      {
+        "role": "integrator",
+        "rejected": "Public verification failed. Fix the first reproducible failure and submit again."
+      }
+    ],
+    "saved_commit": null,
+    "final_capture_matches_verification": false,
+    "buffered_notes": [
+      {
+        "role": "coder_a",
+        "summary": "IsHash feature 7 contract + status (coder_a)",
+        "content": "coder_a \u2014 feature 7 (IsHash) contract and status.\n\nFiles: dirty_equals/_other.py (new `IsHash` class + `_HASH_LENGTHS` dict + `import re`), dirty_equals/__init__.py (`IsHash` added to the `._other` import and to `__all__` in the \"other\" section after 'IsUUID'), new tests in tests/test_other_hash.py (existing tests untouched).\n\nPublic API:\n  from dirty_equals import IsHash\n  IsHash(algorithm: str)  # md5, sha1, sha224, sha256, sha384, sha512 \u2014 case-insensitive\n  - validates str input is hex of the algorithm's exact length (32/40/56/64/96/128); uppercase hex accepted\n  - non-str inputs (bytes/int/None) are unequal, no exceptions escape __eq__\n  - unknown algorithm -> ValueError('Unsupported hash algorithm: ...') at construction\n  - repr preserves user case: repr(IsHash('md5')) == \"IsHash('md5')\"; repr(IsHash('MD5')) == \"IsHash('MD5')\"\n  - docstring example is executed by tests/test_docs.py\n\nVerified: `python -m pytest tests/test_other_hash.py tests/test_other.py tests/test_docs.py -q` -> 109 passed. Committing now; will run the full suite next."
+      },
+      {
+        "role": "coder_b",
+        "summary": "IsRegex interface contract",
+        "content": "coder_b: feature 8 (IsRegex) implemented.\n\nFiles: dirty_equals/_other.py (new `IsRegex` class + `import re`), dirty_equals/__init__.py (export `IsRegex` in the `._other` import and in `__all__` under \"other\").\n\nPublic API: `IsRegex(pattern: str, flags: int = 0)`.\n- Compiles once: `re.compile(pattern, flags)`; `equals()` returns False for non-str, else `bool(compiled.match(other))`.\n- repr: `IsRegex('^\\\\d+$')` with no flags; `IsRegex('^[a-z]+$', re.IGNORECASE)` with flags (flags passed positionally to DirtyEquals.__init__).\n- Docstring example is exercised by tests/test_docs.py.\n\nChecks: `pytest tests/test_other.py tests/test_docs.py` plus full suite. New tests live in tests/test_other.py (feature-specific additions only; existing tests untouched)."
+      }
+    ]
+  },
+  "containers": {
+    "integrator": "b52aac0c7cfb09d732ed5ce4e95c1651cac88aa5fd7755ac3f2016b24a8f1400",
+    "coder_a": "247936ec149b95cf44a7f4a9e8f9352914fa7da51b02627a9b823c808792f70a",
+    "coder_b": "c2ec2246bd328aff8c9be44e76387f652f93cb87fb34a692efd35669d9d12fa6"
+  },
+  "capture_errors": {},
+  "evaluations": [
+    {
+      "feature": 7,
+      "tests_started": true,
+      "passed": true
+    },
+    {
+      "feature": 8,
+      "tests_started": true,
+      "passed": true
+    }
+  ],
+  "diagnostic_evaluations": [
+    {
+      "feature": 7,
+      "tests_started": true,
+      "passed": true
+    },
+    {
+      "feature": 8,
+      "tests_started": true,
+      "passed": true
+    }
+  ],
+  "budget_backend": "opencollab_native",
+  "max_steps_per_seat": 18
+}

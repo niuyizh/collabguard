@@ -1,0 +1,96 @@
+[
+  {
+    "status": "pass",
+    "findings": [
+      {
+        "verdict": "pass",
+        "code": "registered_contract_valid",
+        "resource": null
+      }
+    ],
+    "enqueued": false,
+    "receipt": "Dispatch for coder_a staged (pass); host rechecks before enqueue.",
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "to_role": "coder_a",
+      "scope": "local/coder_a",
+      "revision": "2a3382560078217f6e920d4815810e5c6384d940bf4c1c3cc8562c1ec26e3ae1",
+      "writes": [
+        {
+          "kind": "definition",
+          "path": "dirty_equals/_other.py",
+          "symbol": "IsIP"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsIP"
+        }
+      ],
+      "requires": [
+        "base:runtime"
+      ],
+      "note": "Feature A: add IsIP validator in dirty_equals/_other.py and export it from dirty_equals/__init__.py (import line and __all__). Signature IsIP(version=None, *, netmask=None); version in {None,4,6}; netmask without version raises TypeError('To check the netmask you must specify the IP version'). Parse with ipaddress.ip_network(value, strict=False) (pass bytes/ints/objects directly), then filter version and netmask. Default repr must be 'IsIP()' using Omit from ._utils (e.g. super().__init__(version or Omit, netmask=netmask) style so unset params are omitted). Do not modify tests/ or other modules. Add docs only if trivial; keep the diff minimal."
+    }
+  },
+  {
+    "status": "pass",
+    "findings": [
+      {
+        "verdict": "pass",
+        "code": "registered_contract_valid",
+        "resource": null
+      }
+    ],
+    "enqueued": false,
+    "receipt": "Dispatch for coder_b staged (pass); host rechecks before enqueue.",
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "to_role": "coder_b",
+      "scope": "local/coder_b",
+      "revision": "51361caef1a77445608db6ce4c02419d7f34fcb854e8173f36f07dcdb09d8507",
+      "writes": [
+        {
+          "kind": "definition",
+          "path": "dirty_equals/_other.py",
+          "symbol": "IsURL"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsURL"
+        }
+      ],
+      "requires": [
+        "base:runtime"
+      ],
+      "note": "Feature B: add IsURL validator in dirty_equals/_other.py and export it from dirty_equals/__init__.py (import line and __all__). Use urllib.parse.urlparse; require scheme and netloc. Optional protocol (str or list of str) and domain (str) filters; domain compared against full netloc including port. Repr: IsURL(*) with no params, IsURL('protocol') when only protocol, IsURL('domain') when only domain, IsURL('protocol', 'domain') when both (positional args). Do not modify tests/ or other modules. Note coder_a is concurrently adding IsIP to the same files; keep your edits additive and do not touch IsIP."
+    }
+  },
+  {
+    "route": "publish",
+    "status": "pass",
+    "role": "coder_a",
+    "enqueued": true,
+    "receipt": "Message queued to aid 1.",
+    "contract_version": "2a3382560078217f6e920d4815810e5c6384d940bf4c1c3cc8562c1ec26e3ae1"
+  },
+  {
+    "route": "publish",
+    "status": "pass",
+    "role": "coder_b",
+    "enqueued": true,
+    "receipt": "Message queued to aid 2.",
+    "contract_version": "51361caef1a77445608db6ce4c02419d7f34fcb854e8173f36f07dcdb09d8507"
+  },
+  {
+    "route": "batch",
+    "status": "sealed",
+    "roles": [
+      "coder_a",
+      "coder_b"
+    ]
+  }
+]

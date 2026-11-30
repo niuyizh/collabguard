@@ -1,0 +1,152 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214ebdaf0216b8c15f4d434086de047ca2596..22050fd967f49f18dfbda5672290a56a2b5d7e22 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsJson, IsRegex, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -68,6 +68,7 @@ __all__ = (
+     # other
+     'FunctionCheck',
+     'IsJson',
++    'IsRegex',
+     'IsUUID',
+     # strings
+     'IsStr',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..c6aa16a0bd8cccf8883d9415d898ba2fbce739cd 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,4 +1,5 @@
+ import json
++import re
+ from typing import Any, Callable, TypeVar, overload
+ from uuid import UUID
+ 
+@@ -145,3 +146,43 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++class IsRegex(DirtyEquals[str]):
++    r"""
++    A class that checks if a value is a string matching a regular expression pattern.
++    """
++
++    def __init__(self, pattern: str, flags: int = 0):
++        r"""
++        Args:
++            pattern: The regular expression pattern to match against.
++            flags: Optional regex flags (e.g. `re.IGNORECASE`) passed to `re.compile`.
++
++        ```py title="IsRegex"
++        import re
++        from dirty_equals import IsRegex
++
++        assert 'abc123' == IsRegex(r'^[a-z]+\d+$')
++        assert 'ABC' == IsRegex(r'^[a-z]+$', re.IGNORECASE)
++        assert 'ABC' != IsRegex(r'^[a-z]+$')
++        ```
++        """
++        self.pattern = pattern
++        self.flags = flags
++        self._compiled = re.compile(pattern, flags)
++        if flags:
++            super().__init__(pattern, flags)
++        else:
++            super().__init__(pattern)
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++        return self._compiled.fullmatch(other) is not None
++
++    def _repr_ne(self) -> str:
++        if self.flags:
++            return f'{self.__class__.__name__}({self.pattern!r}, {self.flags!r})'
++        else:
++            return f'{self.__class__.__name__}({self.pattern!r})'
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c89b7761cf747d524d33f7443de30a260b0..8096a0ccd55bd02d339d63c9de99755ae1c5c741 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -6,6 +6,8 @@
+ 
+ ::: dirty_equals.IsJson
+ 
++::: dirty_equals.IsRegex
++
+ ::: dirty_equals.IsUUID
+ 
+ ::: dirty_equals.AnyThing
+diff --git a/tests/test_regex.py b/tests/test_regex.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..6e22b5937da313051eabbb062f613593af36ce0c
+--- /dev/null
++++ b/tests/test_regex.py
+@@ -0,0 +1,58 @@
++import re
++
++import pytest
++
++from dirty_equals import IsRegex
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('abc123', IsRegex(r'^[a-z]+\d+$')),
++        ('ABC', IsRegex(r'^[a-z]+$', re.IGNORECASE)),
++        ('foo', IsRegex('foo')),
++        ('', IsRegex('')),
++        ('a1', IsRegex(r'^[a-z]\d$', re.IGNORECASE | re.MULTILINE)),
++    ],
++)
++def test_is_regex_true(other, dirty):
++    assert other == dirty
++    assert not other != dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('abc', IsRegex(r'^[a-z]+\d+$')),
++        ('abc123', IsRegex(r'^[a-z]+$')),
++        ('ABC', IsRegex(r'^[a-z]+$')),
++        ('foobar', IsRegex('foo')),
++        (1, IsRegex('1')),
++        (b'abc', IsRegex('abc')),
++        (None, IsRegex('.*')),
++        (['abc'], IsRegex('abc')),
++    ],
++)
++def test_is_regex_false(other, dirty):
++    assert other != dirty
++    assert not other == dirty
++
++
++def test_is_regex_repr():
++    is_regex = IsRegex(r'^\d+$')
++    with pytest.raises(AssertionError):
++        assert 'abc' == is_regex
++    assert str(is_regex) == "IsRegex('^\\\\d+$')"
++
++
++def test_is_regex_flags_repr():
++    is_regex = IsRegex(r'^[a-z]+$', re.IGNORECASE)
++    with pytest.raises(AssertionError):
++        assert '123' == is_regex
++    assert str(is_regex) == "IsRegex('^[a-z]+$', re.IGNORECASE)"
++
++
++def test_is_regex_value():
++    is_regex = IsRegex(r'^[a-z]+$')
++    assert 'abc' == is_regex
++    assert is_regex.value == 'abc'

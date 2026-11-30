@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "experiment": "docker-deepseek-v1-ip-color-single-r2",
+  "task": "ip-color",
+  "features": [
+    1,
+    9
+  ],
+  "run_id": "ip-color-single-r2-cf90ca86",
+  "model": "deepseek-flash",
+  "thinking": {
+    "type": "disabled"
+  },
+  "image": "opencollab-cooperbench-dirty-equals-task43:py311",
+  "image_id": "sha256:a46ada7ecc1c2fd6fe16ba938974e2168627e734fa9a843eae7f2c0517db7077",
+  "base_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "limits": {
+    "max_steps_or_requests": 120,
+    "max_total_tokens": 1500000,
+    "max_output_tokens_per_request": 8192,
+    "max_cost_cny": 4.0,
+    "timeout_seconds": 2700,
+    "retries": 0
+  },
+  "elapsed_seconds": 121.001,
+  "generation_elapsed_seconds": 117.254,
+  "framework": {
+    "status": "stopped",
+    "reason": "budget exhausted before model call: conservative input reservation requires 42805 of 18038 remaining tokens, leaving no output headroom",
+    "tokens": 1481962,
+    "metrics": {
+      "run_id": "ip-color-single-r2-cf90ca86",
+      "steps": 80,
+      "outcome": "completed",
+      "phase": "stopped",
+      "terminal_reason": "budget exhausted before model call: conservative input reservation requires 42805 of 18038 remaining tokens, leaving no output headroom",
+      "markup_recovered": 0,
+      "session_quiesced": true,
+      "environment_owned": false,
+      "environment_cleanup_quiesced": null,
+      "environment_quiesced": null,
+      "cleanup_quiesced": null,
+      "execution_quiesced": null,
+      "agent_profile": "single2",
+      "agent_tool_names": [
+        "bash",
+        "file_read",
+        "file_write",
+        "apply_patch",
+        "grep",
+        "git_diff",
+        "submit"
+      ]
+    }
+  },
+  "run_error": null,
+  "delivery": null,
+  "delivery_failure": "no_delivery_commit",
+  "raw_candidate_patch_sha256": "d5b3fc0725e8903ba669cedf645e7c2a18de1ec2bafed3535b458ba37e58333d",
+  "candidate_capture_error": null,
+  "evaluation_source": "retained_worktree",
+  "evaluations": [
+    {
+      "feature": 1,
+      "tests_started": true,
+      "passed": false,
+      "exit_code": 1,
+      "stdout": "HEAD is now at 593bccc Make IsNow relative to current moment of time (#40)\nCooperBench: official feature tests started\n.............................................F...............            [100%]\n=================================== FAILURES ===================================\n_________________ test_is_ip_true[::ffff:aebf:d473/12-dirty10] _________________\n\nother = '::ffff:aebf:d473/12', dirty = IsIP(6, netmask='fff0::')\n\n    @pytest.mark.parametrize(\n        'other,dirty',\n        [\n            (IPv4Address('127.0.0.1'), IsIP()),\n            (IPv4Network('43.48.0.0/12'), IsIP()),\n            (IPv6Address('::eeff:ae3f:d473'), IsIP()),\n            (IPv6Network('::eeff:ae3f:d473/128'), IsIP()),\n            ('2001:0db8:0a0b:12f0:0000:0000:0000:0001', IsIP()),\n            ('179.27.154.96', IsIP),\n            ('43.62.123.119', IsIP(version=4)),\n            ('::ffff:2b3e:7b77', IsIP(version=6)),\n            ('0:0:0:0:0:ffff:2b3e:7b77', IsIP(version=6)),\n            ('54.43.53.219/10', IsIP(version=4, netmask='255.192.0.0')),\n            ('::ffff:aebf:d473/12', IsIP(version=6, netmask='fff0::')),\n            ('2001:0db8:0a0b:12f0:0000:0000:0000:0001', IsIP(version=6)),\n            (3232235521, IsIP()),\n            (b'\\xC0\\xA8\\x00\\x01', IsIP()),\n            (338288524927261089654018896845572831328, IsIP(version=6)),\n            (b'\\x20\\x01\\x06\\x58\\x02\\x2a\\xca\\xfe\\x02\\x00\\x00\\x00\\x00\\x00\\x00\\x01', IsIP(version=6)),\n        ],\n    )\n    def test_is_ip_true(other, dirty):\n>       assert other == dirty\nE       AssertionError: assert '::ffff:aebf:d473/12' == IsIP(6, netmask='fff0::')\n\ntests/test_other.py:156: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_other.py::test_is_ip_true[::ffff:aebf:d473/12-dirty10] - As...\n1 failed, 60 passed in 0.14s\n",
+      "stderr": ""
+    },
+    {
+      "feature": 9,
+      "tests_started": true,
+      "passed": false,
+      "exit_code": 1,
+      "stdout": "HEAD is now at 593bccc Make IsNow relative to current moment of time (#40)\nCooperBench: official feature tests started\n.......................................................................F [ 64%]\n...F.F.FF..............................                                  [100%]\n=================================== FAILURES ===================================\n_________________ test_is_color_false[rgb(256, 87, 51)-dirty5] _________________\n\ncolor_value = 'rgb(256, 87, 51)', dirty = IsColor(*)\n\n    @pytest.mark.parametrize(\n        'color_value,dirty',\n        [\n            # Invalid hex colors\n            ('#GG5733', IsColor()),\n            ('#FF57333', IsColor()),  # Too long\n            ('#FF573', IsColor()),   # Invalid length\n            ('GG5733', IsColor('hex')),\n            ('#GG5733', IsColor('hex')),\n    \n            # Invalid RGB colors\n            ('rgb(256, 87, 51)', IsColor()),  # Value too high\n            ('rgb(-1, 87, 51)', IsColor()),   # Negative value\n            ('rgb(255, 87)', IsColor()),      # Missing component\n            ('rgb(255, 87, 51, 100)', IsColor()),  # Extra component\n            ('rgb(101%, 34%, 20%)', IsColor()),    # Percentage too high\n            ('rgb(255, 87, 51)', IsColor('hsl')),  # Wrong format\n    \n            # Invalid HSL colors\n            ('hsl(361, 100%, 60%)', IsColor()),   # Hue too high\n            ('hsl(-1, 100%, 60%)', IsColor()),    # Negative hue\n            ('hsl(14, 101%, 60%)', IsColor()),    # Saturation too high\n            ('hsl(14, 100%, 101%)', IsColor()),   # Lightness too high\n            ('hsl(14, 100%)', IsColor()),         # Missing component\n            ('hsl(14, 100%, 60%)', IsColor('rgb')),  # Wrong format\n    \n            # Non-string values\n            (123, IsColor()),\n            ([255, 87, 51], IsColor()),\n            ({'r': 255, 'g': 87, 'b': 51}, IsColor()),\n            (None, IsColor()),\n    \n            # Invalid strings\n            ('not-a-color', IsColor()),\n            ('', IsColor()),\n            ('   ', IsColor()),\n            ('color: red', IsColor()),\n            ('red', IsColor()),  # Named colors not supported\n        ],\n    )\n    def test_is_color_false(color_value, dirty):\n>       assert color_value != dirty\nE       AssertionError: assert 'rgb(256, 87, 51)' != IsColor(*)\n\ntests/test_other.py:226: AssertionError\n_______________ test_is_color_false[rgb(101%, 34%, 20%)-dirty9] ________________\n\ncolor_value = 'rgb(101%, 34%, 20%)', dirty = IsColor(*)\n\n    @pytest.mark.parametrize(\n        'color_value,dirty',\n        [\n            # Invalid hex colors\n            ('#GG5733', IsColor()),\n            ('#FF57333', IsColor()),  # Too long\n            ('#FF573', IsColor()),   # Invalid length\n            ('GG5733', IsColor('hex')),\n            ('#GG5733', IsColor('hex')),\n    \n            # Invalid RGB colors\n            ('rgb(256, 87, 51)', IsColor()),  # Value too high\n            ('rgb(-1, 87, 51)', IsColor()),   # Negative value\n            ('rgb(255, 87)', IsColor()),      # Missing component\n            ('rgb(255, 87, 51, 100)', IsColor()),  # Extra component\n            ('rgb(101%, 34%, 20%)', IsColor()),    # Percentage too high\n            ('rgb(255, 87, 51)', IsColor('hsl')),  # Wrong format\n    \n            # Invalid HSL colors\n            ('hsl(361, 100%, 60%)', IsColor()),   # Hue too high\n            ('hsl(-1, 100%, 60%)', IsColor()),    # Negative hue\n            ('hsl(14, 101%, 60%)', IsColor()),    # Saturation too high\n            ('hsl(14, 100%, 101%)', IsColor()),   # Lightness too high\n            ('hsl(14, 100%)', IsColor()),         # Missing component\n            ('hsl(14, 100%, 60%)', IsColor('rgb')),  # Wrong format\n    \n            # Non-string values\n            (123, IsColor()),\n            ([255, 87, 51], IsColor()),\n            ({'r': 255, 'g': 87, 'b': 51}, IsColor()),\n            (None, IsColor()),\n    \n            # Invalid strings\n            ('not-a-color', IsColor()),\n            ('', IsColor()),\n            ('   ', IsColor()),\n            ('color: red', IsColor()),\n            ('red', IsColor()),  # Named colors not supported\n        ],\n    )\n    def test_is_color_false(color_value, dirty):\n>       assert color_value != dirty\nE       AssertionError: assert 'rgb(101%, 34%, 20%)' != IsColor(*)\n\ntests/test_other.py:226: AssertionError\n_______________ test_is_color_false[hsl(361, 100%, 60%)-dirty11] _______________\n\ncolor_value = 'hsl(361, 100%, 60%)', dirty = IsColor(*)\n\n    @pytest.mark.parametrize(\n        'color_value,dirty',\n        [\n            # Invalid hex colors\n            ('#GG5733', IsColor()),\n            ('#FF57333', IsColor()),  # Too long\n            ('#FF573', IsColor()),   # Invalid length\n            ('GG5733', IsColor('hex')),\n            ('#GG5733', IsColor('hex')),\n    \n            # Invalid RGB colors\n            ('rgb(256, 87, 51)', IsColor()),  # Value too high\n            ('rgb(-1, 87, 51)', IsColor()),   # Negative value\n            ('rgb(255, 87)', IsColor()),      # Missing component\n            ('rgb(255, 87, 51, 100)', IsColor()),  # Extra component\n            ('rgb(101%, 34%, 20%)', IsColor()),    # Percentage too high\n            ('rgb(255, 87, 51)', IsColor('hsl')),  # Wrong format\n    \n            # Invalid HSL colors\n            ('hsl(361, 100%, 60%)', IsColor()),   # Hue too high\n            ('hsl(-1, 100%, 60%)', IsColor()),    # Negative hue\n            ('hsl(14, 101%, 60%)', IsColor()),    # Saturation too high\n            ('hsl(14, 100%, 101%)', IsColor()),   # Lightness too high\n            ('hsl(14, 100%)', IsColor()),         # Missing component\n            ('hsl(14, 100%, 60%)', IsColor('rgb')),  # Wrong format\n    \n            # Non-string values\n            (123, IsColor()),\n            ([255, 87, 51], IsColor()),\n            ({'r': 255, 'g': 87, 'b': 51}, IsColor()),\n            (None, IsColor()),\n    \n            # Invalid strings\n            ('not-a-color', IsColor()),\n            ('', IsColor()),\n            ('   ', IsColor()),\n            ('color: red', IsColor()),\n            ('red', IsColor()),  # Named colors not supported\n        ],\n    )\n    def test_is_color_false(color_value, dirty):\n>       assert color_value != dirty\nE       AssertionError: assert 'hsl(361, 100%, 60%)' != IsColor(*)\n\ntests/test_other.py:226: AssertionError\n_______________ test_is_color_false[hsl(14, 101%, 60%)-dirty13] ________________\n\ncolor_value = 'hsl(14, 101%, 60%)', dirty = IsColor(*)\n\n    @pytest.mark.parametrize(\n        'color_value,dirty',\n        [\n            # Invalid hex colors\n            ('#GG5733', IsColor()),\n            ('#FF57333', IsColor()),  # Too long\n            ('#FF573', IsColor()),   # Invalid length\n            ('GG5733', IsColor('hex')),\n            ('#GG5733', IsColor('hex')),\n    \n            # Invalid RGB colors\n            ('rgb(256, 87, 51)', IsColor()),  # Value too high\n            ('rgb(-1, 87, 51)', IsColor()),   # Negative value\n            ('rgb(255, 87)', IsColor()),      # Missing component\n            ('rgb(255, 87, 51, 100)', IsColor()),  # Extra component\n            ('rgb(101%, 34%, 20%)', IsColor()),    # Percentage too high\n            ('rgb(255, 87, 51)', IsColor('hsl')),  # Wrong format\n    \n            # Invalid HSL colors\n            ('hsl(361, 100%, 60%)', IsColor()),   # Hue too high\n            ('hsl(-1, 100%, 60%)', IsColor()),    # Negative hue\n            ('hsl(14, 101%, 60%)', IsColor()),    # Saturation too high\n            ('hsl(14, 100%, 101%)', IsColor()),   # Lightness too high\n            ('hsl(14, 100%)', IsColor()),         # Missing component\n            ('hsl(14, 100%, 60%)', IsColor('rgb')),  # Wrong format\n    \n            # Non-string values\n            (123, IsColor()),\n            ([255, 87, 51], IsColor()),\n            ({'r': 255, 'g': 87, 'b': 51}, IsColor()),\n            (None, IsColor()),\n    \n            # Invalid strings\n            ('not-a-color', IsColor()),\n            ('', IsColor()),\n            ('   ', IsColor()),\n            ('color: red', IsColor()),\n            ('red', IsColor()),  # Named colors not supported\n        ],\n    )\n    def test_is_color_false(color_value, dirty):\n>       assert color_value != dirty\nE       AssertionError: assert 'hsl(14, 101%, 60%)' != IsColor(*)\n\ntests/test_other.py:226: AssertionError\n_______________ test_is_color_false[hsl(14, 100%, 101%)-dirty14] _______________\n\ncolor_value = 'hsl(14, 100%, 101%)', dirty = IsColor(*)\n\n    @pytest.mark.parametrize(\n        'color_value,dirty',\n        [\n            # Invalid hex colors\n            ('#GG5733', IsColor()),\n            ('#FF57333', IsColor()),  # Too long\n            ('#FF573', IsColor()),   # Invalid length\n            ('GG5733', IsColor('hex')),\n            ('#GG5733', IsColor('hex')),\n    \n            # Invalid RGB colors\n            ('rgb(256, 87, 51)', IsColor()),  # Value too high\n            ('rgb(-1, 87, 51)', IsColor()),   # Negative value\n            ('rgb(255, 87)', IsColor()),      # Missing component\n            ('rgb(255, 87, 51, 100)', IsColor()),  # Extra component\n            ('rgb(101%, 34%, 20%)', IsColor()),    # Percentage too high\n            ('rgb(255, 87, 51)', IsColor('hsl')),  # Wrong format\n    \n            # Invalid HSL colors\n            ('hsl(361, 100%, 60%)', IsColor()),   # Hue too high\n            ('hsl(-1, 100%, 60%)', IsColor()),    # Negative hue\n            ('hsl(14, 101%, 60%)', IsColor()),    # Saturation too high\n            ('hsl(14, 100%, 101%)', IsColor()),   # Lightness too high\n            ('hsl(14, 100%)', IsColor()),         # Missing component\n            ('hsl(14, 100%, 60%)', IsColor('rgb')),  # Wrong format\n    \n            # Non-string values\n            (123, IsColor()),\n            ([255, 87, 51], IsColor()),\n            ({'r': 255, 'g': 87, 'b': 51}, IsColor()),\n            (None, IsColor()),\n    \n            # Invalid strings\n            ('not-a-color', IsColor()),\n            ('', IsColor()),\n            ('   ', IsColor()),\n            ('color: red', IsColor()),\n            ('red', IsColor()),  # Named colors not supported\n        ],\n    )\n    def test_is_color_false(color_value, dirty):\n>       assert color_value != dirty\nE       AssertionError: assert 'hsl(14, 100%, 101%)' != IsColor(*)\n\ntests/test_other.py:226: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_other.py::test_is_color_false[rgb(256, 87, 51)-dirty5] - As...\nFAILED tests/test_other.py::test_is_color_false[rgb(101%, 34%, 20%)-dirty9]\nFAILED tests/test_other.py::test_is_color_false[hsl(361, 100%, 60%)-dirty11]\nFAILED tests/test_other.py::test_is_color_false[hsl(14, 101%, 60%)-dirty13]\nFAILED tests/test_other.py::test_is_color_false[hsl(14, 100%, 101%)-dirty14]\n5 failed, 106 passed in 0.33s\n",
+      "stderr": "/patches/tests.patch:33: trailing whitespace.\n \n/patches/tests.patch:39: trailing whitespace.\n \n/patches/tests.patch:48: trailing whitespace.\n \n/patches/tests.patch:53: trailing whitespace.\n \n/patches/tests.patch:61: trailing whitespace.\n \nwarning: squelched 7 whitespace errors\nwarning: 12 lines add whitespace errors.\n"
+    }
+  ],
+  "both_features_passed": false,
+  "usage_log_sha256": "49cf63d17e4ae084539cb8d9d0ea8ef2331c4d10f171719b07223598a116485c"
+}

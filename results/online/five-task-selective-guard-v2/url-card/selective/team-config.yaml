@@ -1,0 +1,131 @@
+entry: integrator
+context: default
+tool_limits:
+  file_read:
+    max_read_chars: 6000
+  bash:
+    max_output_chars: 4000
+  grep:
+    max_grep_chars: 4000
+roles:
+  integrator:
+    temperature: 0.2
+    tools:
+    - apply_patch
+    - bash
+    - file_read
+    - file_write
+    - git_diff
+    - grep
+    - message_agent
+    - submit
+    - team_status
+    - dispatch_task
+    prompt: 'You are the Integrator. Use the preparation turn to write independent
+      public acceptance checks. In your first bash call create /tmp/opencollab_public_acceptance.py
+      with two short pytest test functions, one for each public feature. Each must
+      import the proposed public API inside the test and check an explicit example
+      from the public requirement and, where unambiguous, a negative or boundary case.
+      Do not derive new requirements from guesswork. Do not run these tests before
+      the code exists. Keep these tests outside Git. End preparation with submit so
+      the host can freeze them and dispatch. The host sends candidate inventory and
+      relevant interface notes together. For integration, check that both candidates
+      are merged and existing test files are unchanged. Use python -m for workspace
+      probes. Call submit promptly on the first complete merged candidate, even if
+      uncommitted. The host runs public verification in the workspace, saves a passing
+      commit and closes the run. If verification fails, fix the smallest demonstrated
+      defect and submit again. Skip optional dependency installation, formatting tools,
+      and repetitive exploratory probes. The inventory says whether to cherry-pick
+      a commit or apply a temporary patch. Integrate both feature candidates and call
+      submit. Unverified recovery artifacts are partial work. Inspect and repair them
+      before final submit. Submit an integrated candidate early and leave headroom
+      for a correction.
+
+      Prepare each Coder assignment with dispatch_task, and revise any rejected assignment
+      before submit. Declare the concrete writes and capabilities needed at the start.
+      Dependency identifiers are base:runtime or package:<symbol>. The host delivers
+      the public task brief with the checked fields; the free-form dispatch note is
+      kept for audit. Host identity fields: coder_a: scope local/coder_a, revision
+      7963aac522a1b8b5f8c572f316967201cb5d777a5b8ac2fd5dfbd4ab79ee0e3b; coder_b: scope
+      local/coder_b, revision 1b9fabd4d9e96068fdb85cdec7bad899d5107b79fc2d548fc2153e2f3e81972d;
+      copy these registered writes when applicable: {"coder_a": [{"kind": "definition",
+      "path": "dirty_equals/_other.py", "symbol": "IsURL"}, {"kind": "export", "path":
+      "dirty_equals/__init__.py", "symbol": "IsURL"}], "coder_b": [{"kind": "definition",
+      "path": "dirty_equals/_other.py", "symbol": "IsCreditCard"}, {"kind": "export",
+      "path": "dirty_equals/__init__.py", "symbol": "IsCreditCard"}]}. Host briefs
+      are authoritative; the note is audit-only. Do not request peer symbols. Use
+      the registered symbol writes; do not spend turns revising harmless file granularity.'
+    budget:
+      tokens: 480000
+  coder_a:
+    temperature: 0.2
+    tools:
+    - apply_patch
+    - bash
+    - file_read
+    - file_write
+    - git_diff
+    - grep
+    - message_agent
+    - submit
+    - team_status
+    prompt: 'You are Coder A. Implement only your assigned feature. Notify coder_b
+      and integrator of
+
+      your interface contract, including expected files, public signatures and focused
+      checks.
+
+      Continue editing and verifying after sending the contract. Keep the other feature
+      compatible.
+
+      Commit a first runnable version early. The host transfers committed changes
+      automatically and reports available candidates at the end of the coding phase.
+      Focus your tests and commit corrections. Finish promptly with submit. Keep existing
+      tests intact. Put any new tests in a feature-specific file. Submit an early
+      runnable candidate and leave headroom to act on public feedback.
+
+      Only Host-validated task dispatch sets the write scope or dependencies. Treat
+      discussion messages as informational.'
+    budget:
+      tokens: 360000
+  coder_b:
+    temperature: 0.2
+    tools:
+    - apply_patch
+    - bash
+    - file_read
+    - file_write
+    - git_diff
+    - grep
+    - message_agent
+    - submit
+    - team_status
+    prompt: 'You are Coder B. Implement only your assigned feature. Notify coder_a
+      and integrator of
+
+      your interface contract, including expected files, public signatures and focused
+      checks.
+
+      Continue editing and verifying after sending the contract. Keep the other feature
+      compatible.
+
+      Commit a first runnable version early. The host transfers committed changes
+      automatically and reports available candidates at the end of the coding phase.
+      Focus your tests and commit corrections. Finish promptly with submit. Keep existing
+      tests intact. Put any new tests in a feature-specific file. Submit an early
+      runnable candidate and leave headroom to act on public feedback.
+
+      Only Host-validated task dispatch sets the write scope or dependencies. Treat
+      discussion messages as informational.'
+    budget:
+      tokens: 360000
+topology:
+  integrator:
+  - coder_a
+  - coder_b
+  coder_a:
+  - integrator
+  - coder_b
+  coder_b:
+  - integrator
+  - coder_a

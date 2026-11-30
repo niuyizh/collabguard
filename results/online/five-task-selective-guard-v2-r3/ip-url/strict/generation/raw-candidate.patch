@@ -1,0 +1,343 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214ebdaf0216b8c15f4d434086de047ca2596..713b4fa4b101e39d0e1a7000f9c3a902f940295c 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsIP, IsJson, IsURL, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -68,6 +68,8 @@ __all__ = (
+     # other
+     'FunctionCheck',
+     'IsJson',
++    'IsIP',
++    'IsURL',
+     'IsUUID',
+     # strings
+     'IsStr',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..3446e816a8195170723002676297dcaeecf4b567 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,9 +1,11 @@
++import ipaddress
+ import json
+-from typing import Any, Callable, TypeVar, overload
++from typing import Any, Callable, List, Optional, TypeVar, Union, overload
++from urllib.parse import urlparse
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+-from ._utils import plain_repr
++from ._utils import Omit, plain_repr
+ 
+ try:
+     from typing import Literal
+@@ -145,3 +147,128 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++class IsIP(DirtyEquals[Any]):
++    """
++    A class that checks if a value is a valid IP address, optionally checking the IP version and netmask.
++    """
++
++    def __init__(self, version: Literal[None, 4, 6] = None, *, netmask: Any = None):
++        """
++        Args:
++            version: The version of the IP address to check, if omitted, all versions are accepted.
++            netmask: The netmask to check, if omitted, the netmask is not checked. Requires `version` to be set.
++
++        ```py title="IsIP"
++        from dirty_equals import IsIP
++
++        assert '192.168.0.1' == IsIP()
++        assert '192.168.0.1' == IsIP(4)
++        assert '192.168.0.1' != IsIP(6)
++        assert '2001:db8::1' == IsIP(6)
++        assert '192.168.0.0/24' == IsIP(4, netmask='255.255.255.0')
++        assert '192.168.0.0/24' == IsIP(4, netmask=24)
++        assert b'\xC0\xA8\x00\x01' == IsIP(4)
++        ```
++        """
++        if netmask is not None and version is None:
++            raise TypeError('To check the netmask you must specify the IP version')
++        self.version = version
++        self.netmask = netmask
++        super().__init__(version or Omit, netmask=Omit if netmask is None else netmask)
++
++    def equals(self, other: Any) -> bool:
++        try:
++            ip = ipaddress.ip_network(other, strict=False)
++        except (ValueError, TypeError):
++            return False
++
++        if self.version is not None and ip.version != self.version:
++            return False
++
++        if self.netmask is not None:
++            try:
++                if self.version == 4:
++                    netmask = ipaddress.ip_network(f'0.0.0.0/{self.netmask}', strict=False).netmask
++                elif isinstance(self.netmask, int):
++                    netmask = ipaddress.ip_network(f'::/{self.netmask}', strict=False).netmask
++                else:
++                    netmask = ipaddress.ip_address(self.netmask)
++            except (ValueError, TypeError):
++                return False
++            if ip.netmask != netmask:
++                return False
++
++        return True
++
++
++class IsURL(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid URL, optionally checking the protocol and/or domain.
++    """
++
++    def __init__(
++        self,
++        protocol: Optional[Union[str, List[str]]] = None,
++        domain: Optional[Union[str, List[str]]] = None,
++    ):
++        """
++        Args:
++            protocol: The protocol (scheme) the URL must use, either a single protocol or a list of allowed
++                protocols. If omitted, any protocol is accepted.
++            domain: The domain the URL must use, either a single domain or a list of allowed domains. The
++                comparison is made against the full netloc (including the port if present). If omitted, any
++                domain is accepted.
++
++        ```py title="IsURL"
++        from dirty_equals import IsURL
++
++        assert 'http://example.com' == IsURL
++        assert 'https://example.com' == IsURL(protocol='https')
++        assert 'https://example.com' == IsURL(protocol=['http', 'https'])
++        assert 'https://example.com' == IsURL(domain='example.com')
++        assert 'https://example.com:8000' == IsURL(domain='example.com:8000')
++        assert 'https://example.com' == IsURL(protocol='https', domain='example.com')
++
++        assert 'ftp://example.com' != IsURL(protocol='https')
++        assert 'https://other.com' != IsURL(domain='example.com')
++        assert 'not a url' != IsURL
++        ```
++        """
++        self.protocol = protocol
++        self.domain = domain
++
++        repr_args: List[Any] = []
++        if protocol is not None:
++            repr_args.append(protocol)
++        if domain is not None:
++            repr_args.append(domain)
++        if not repr_args:
++            repr_args = [plain_repr('*')]
++
++        super().__init__(*repr_args)
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++
++        try:
++            parsed = urlparse(other)
++        except ValueError:
++            return False
++
++        if not parsed.scheme or not parsed.netloc:
++            return False
++
++        if self.protocol is not None:
++            protocols = [self.protocol] if isinstance(self.protocol, str) else list(self.protocol)
++            if parsed.scheme not in protocols:
++                return False
++
++        if self.domain is not None:
++            domains = [self.domain] if isinstance(self.domain, str) else list(self.domain)
++            if parsed.netloc not in domains:
++                return False
++
++        return True
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c89b7761cf747d524d33f7443de30a260b0..32c18e90acd30439003e838c69c6c943cca90ce4 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -6,6 +6,10 @@
+ 
+ ::: dirty_equals.IsJson
+ 
++::: dirty_equals.IsIP
++
++::: dirty_equals.IsURL
++
+ ::: dirty_equals.IsUUID
+ 
+ ::: dirty_equals.AnyThing
+diff --git a/tests/test_ip.py b/tests/test_ip.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..691a6e2ece9f081dcd7ffd62036461ded685351c
+--- /dev/null
++++ b/tests/test_ip.py
+@@ -0,0 +1,80 @@
++import ipaddress
++
++import pytest
++
++from dirty_equals import IsIP
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('192.168.0.1', IsIP()),
++        ('192.168.0.1', IsIP),
++        ('192.168.0.1', IsIP(4)),
++        ('2001:db8::1', IsIP()),
++        ('2001:db8::1', IsIP(6)),
++        ('192.168.0.0/24', IsIP()),
++        ('192.168.0.0/24', IsIP(4)),
++        ('2001:db8::/32', IsIP(6)),
++        (b'\xC0\xA8\x00\x01', IsIP(4)),
++        (b'\x20\x01\x0d\xb8' + b'\x00' * 11 + b'\x01', IsIP(6)),
++        (3232235521, IsIP(4)),
++        (ipaddress.ip_address('192.168.0.1'), IsIP(4)),
++        (ipaddress.ip_address('2001:db8::1'), IsIP(6)),
++        (ipaddress.ip_network('192.168.0.0/24'), IsIP(4)),
++        (ipaddress.ip_network('2001:db8::/32'), IsIP(6)),
++        ('192.168.0.0/24', IsIP(4, netmask='255.255.255.0')),
++        ('192.168.0.0/24', IsIP(4, netmask=24)),
++        ('192.168.0.1', IsIP(4, netmask=32)),
++        ('2001:db8::/32', IsIP(6, netmask='ffff:ffff::')),
++        ('2001:db8::/32', IsIP(6, netmask=32)),
++    ],
++)
++def test_is_ip_true(other, dirty):
++    assert other == dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('foobar', IsIP()),
++        ('192.168.0.1', IsIP(6)),
++        ('2001:db8::1', IsIP(4)),
++        ('192.168.0.0/24', IsIP(6)),
++        ([1, 2, 3], IsIP()),
++        (None, IsIP()),
++        (1.5, IsIP()),
++        ('192.168.0.0/24', IsIP(4, netmask=25)),
++        ('192.168.0.0/24', IsIP(4, netmask='255.255.255.128')),
++        ('192.168.0.0/24', IsIP(4, netmask='not-a-netmask')),
++        ('2001:db8::/32', IsIP(6, netmask=48)),
++    ],
++)
++def test_is_ip_false(other, dirty):
++    assert other != dirty
++
++
++def test_is_ip_netmask_requires_version():
++    with pytest.raises(TypeError, match='To check the netmask you must specify the IP version'):
++        IsIP(netmask=24)
++
++
++@pytest.mark.parametrize(
++    'dirty,expected_repr',
++    [
++        (IsIP(), 'IsIP()'),
++        (IsIP(4), 'IsIP(4)'),
++        (IsIP(6), 'IsIP(6)'),
++        (IsIP(4, netmask=24), 'IsIP(4, netmask=24)'),
++    ],
++)
++def test_is_ip_repr(dirty, expected_repr):
++    with pytest.raises(AssertionError):
++        assert 'foobar' == dirty
++    assert str(dirty) == expected_repr
++
++
++def test_is_ip_value():
++    is_ip = IsIP(4)
++    assert '192.168.0.1' == is_ip
++    assert str(is_ip.value) == '192.168.0.1'
+diff --git a/tests/test_url.py b/tests/test_url.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f0f35c328168d5645013b216a245aee0488d724e
+--- /dev/null
++++ b/tests/test_url.py
+@@ -0,0 +1,67 @@
++import pytest
++
++from dirty_equals import IsURL
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('http://example.com', IsURL),
++        ('https://example.com', IsURL()),
++        ('ftp://example.com/path?query=1#frag', IsURL),
++        ('https://example.com', IsURL(protocol='https')),
++        ('https://example.com', IsURL(protocol=['http', 'https'])),
++        ('http://example.com', IsURL(protocol=['http', 'https'])),
++        ('https://example.com', IsURL(domain='example.com')),
++        ('https://example.com', IsURL(domain=['example.com', 'other.com'])),
++        ('https://example.com:8000', IsURL(domain='example.com:8000')),
++        ('https://example.com', IsURL(protocol='https', domain='example.com')),
++        ('https://example.com', IsURL('https', 'example.com')),
++    ],
++)
++def test_is_url_true(other, dirty):
++    assert other == dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('not a url', IsURL),
++        ('', IsURL),
++        ('example.com', IsURL),
++        ('http://', IsURL),
++        ('//example.com', IsURL),
++        (123, IsURL),
++        (None, IsURL),
++        (['http://example.com'], IsURL),
++        ('ftp://example.com', IsURL(protocol='https')),
++        ('http://example.com', IsURL(protocol=['https', 'ftps'])),
++        ('https://other.com', IsURL(domain='example.com')),
++        ('https://example.com:8000', IsURL(domain='example.com')),
++        ('https://example.com', IsURL(domain='example.com:8000')),
++        ('http://example.com', IsURL(protocol='https', domain='example.com')),
++        ('https://other.com', IsURL(protocol='https', domain='example.com')),
++    ],
++)
++def test_is_url_false(other, dirty):
++    assert other != dirty
++
++
++def test_is_url_repr():
++    assert str(IsURL()) == 'IsURL(*)'
++    assert str(IsURL(protocol='https')) == "IsURL('https')"
++    assert str(IsURL(domain='example.com')) == "IsURL('example.com')"
++    assert str(IsURL(protocol='https', domain='example.com')) == "IsURL('https', 'example.com')"
++
++
++def test_is_url_repr_after_failure():
++    is_url = IsURL(protocol='https')
++    with pytest.raises(AssertionError):
++        assert 'http://example.com' == is_url
++    assert str(is_url) == "IsURL('https')"
++
++
++def test_is_url_value():
++    is_url = IsURL(protocol='https')
++    assert 'https://example.com' == is_url
++    assert is_url.value == 'https://example.com'

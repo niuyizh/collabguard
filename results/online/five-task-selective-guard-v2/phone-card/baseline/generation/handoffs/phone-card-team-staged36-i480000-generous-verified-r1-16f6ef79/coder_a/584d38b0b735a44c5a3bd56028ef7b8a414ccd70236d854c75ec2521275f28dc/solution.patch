@@ -1,0 +1,252 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214e..cea2b25 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsJson, IsPhoneNumber, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -69,6 +69,7 @@ __all__ = (
+     'FunctionCheck',
+     'IsJson',
+     'IsUUID',
++    'IsPhoneNumber',
+     # strings
+     'IsStr',
+     'IsBytes',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b8379..48eeea9 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,5 +1,6 @@
+ import json
+-from typing import Any, Callable, TypeVar, overload
++import re
++from typing import Any, Callable, Optional, TypeVar, overload
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+@@ -145,3 +146,98 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++class IsPhoneNumber(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid phone number, optionally checking the country.
++    """
++
++    def __init__(self, country_code: Optional[str] = None):
++        """
++        Args:
++            country_code: The country code to check the phone number against, if omitted, any valid
++                international phone number is accepted.
++
++        ```py title="IsPhoneNumber"
++        from dirty_equals import IsPhoneNumber
++
++        assert '+1-555-123-4567' == IsPhoneNumber()
++        assert '555-123-4567' == IsPhoneNumber('US')
++        assert '+1 555 123 4567' == IsPhoneNumber('US')
++        assert '020 7946 0958' == IsPhoneNumber('GB')
++        assert '+44 20 7946 0958' == IsPhoneNumber('GB')
++        assert '555-123-4567' != IsPhoneNumber('GB')
++        ```
++        """
++        self.country_code = country_code
++        super().__init__(country_code if country_code is not None else plain_repr('*'))
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++
++        if self.country_code is None:
++            return _is_generic_phone_number(other)
++
++        country_code = self.country_code.upper()
++        if country_code == 'US':
++            return _is_us_phone_number(other)
++        elif country_code == 'GB':
++            return _is_gb_phone_number(other)
++        else:
++            return _is_generic_phone_number(other)
++
++
++# characters allowed in phone numbers, everything else is rejected
++_PHONE_NUMBER_CHARS_RE = re.compile(r'^[0-9+\-().\s]+$')
++# generic international format: "+" followed by a country code and 7-15 digits
++_GENERIC_PHONE_NUMBER_RE = re.compile(r'^\+\d{7,15}$')
++
++
++def _normalize_phone_number(value: str) -> Optional[str]:
++    """
++    Strip formatting characters from a phone number, returning `None` if the value contains invalid characters.
++    """
++    if not _PHONE_NUMBER_CHARS_RE.match(value):
++        return None
++    # remove all delimiters, keeping digits and a leading "+"
++    digits = re.sub(r'[\-().\s]', '', value)
++    if digits.count('+') > 1 or ('+' in digits and not digits.startswith('+')):
++        return None
++    return digits
++
++
++def _is_generic_phone_number(value: str) -> bool:
++    digits = _normalize_phone_number(value)
++    if digits is None:
++        return False
++    return bool(_GENERIC_PHONE_NUMBER_RE.match(digits))
++
++
++def _is_us_phone_number(value: str) -> bool:
++    digits = _normalize_phone_number(value)
++    if digits is None:
++        return False
++    if digits.startswith('+'):
++        # international format, must use the US country code
++        if not digits.startswith('+1'):
++            return False
++        digits = digits[2:]
++    # national format, 10 digits
++    return len(digits) == 10 and digits.isdigit()
++
++
++def _is_gb_phone_number(value: str) -> bool:
++    digits = _normalize_phone_number(value)
++    if digits is None:
++        return False
++    if digits.startswith('+'):
++        # international format, must use the UK country code
++        if not digits.startswith('+44'):
++            return False
++        digits = digits[3:]
++        # international format omits the leading zero of the national number
++        return len(digits) == 10 and digits.isdigit()
++    # national format, starts with 0 and has 10 or 11 digits
++    return digits.startswith('0') and len(digits) in (10, 11) and digits.isdigit()
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c8..37cb286 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -8,6 +8,8 @@
+ 
+ ::: dirty_equals.IsUUID
+ 
++::: dirty_equals.IsPhoneNumber
++
+ ::: dirty_equals.AnyThing
+ 
+ ::: dirty_equals.IsOneOf
+diff --git a/tests/test_phone_number.py b/tests/test_phone_number.py
+new file mode 100644
+index 0000000..4ff2f29
+--- /dev/null
++++ b/tests/test_phone_number.py
+@@ -0,0 +1,101 @@
++import pytest
++
++from dirty_equals import IsPhoneNumber
++
++
++@pytest.mark.parametrize(
++    'value',
++    [
++        '+1-555-123-4567',
++        '+1 555 123 4567',
++        '+15551234567',
++        '+44 20 7946 0958',
++        '+442079460958',
++        '+33 1 42 68 53 00',
++        '+49 30 12345678',
++        '+81 3 1234 5678',
++    ],
++)
++def test_generic_valid(value):
++    assert value == IsPhoneNumber()
++
++
++@pytest.mark.parametrize(
++    'value',
++    [
++        '555-123-4567',
++        '5551234567',
++        '(555) 123-4567',
++        '555.123.4567',
++        '020 7946 0958',
++        '+1',
++        '+123456',
++        '',
++        'not a phone number',
++        '++15551234567',
++        '555-123-4567+',
++        '555-123-4567 ext 12',
++    ],
++)
++def test_generic_invalid(value):
++    assert value != IsPhoneNumber()
++
++
++@pytest.mark.parametrize('value', [123, 5551234567, None, ['555-123-4567'], b'555-123-4567', 1.5])
++def test_non_string(value):
++    assert value != IsPhoneNumber()
++    assert value != IsPhoneNumber('US')
++    assert value != IsPhoneNumber('GB')
++
++
++@pytest.mark.parametrize(
++    'value',
++    ['555-123-4567', '5551234567', '(555) 123-4567', '555.123.4567', '+1-555-123-4567', '+1 555 123 4567', '+15551234567'],
++)
++def test_us_valid(value):
++    assert value == IsPhoneNumber('US')
++    assert value == IsPhoneNumber('us')
++
++
++@pytest.mark.parametrize(
++    'value',
++    ['555-123-456', '555-123-45678', '15551234567', '+44 20 7946 0958', '020 7946 0958', '+2-555-123-4567', ''],
++)
++def test_us_invalid(value):
++    assert value != IsPhoneNumber('US')
++
++
++@pytest.mark.parametrize(
++    'value',
++    ['020 7946 0958', '02079460958', '+44 20 7946 0958', '+442079460958', '07911 123456', '+44 7911 123456'],
++)
++def test_gb_valid(value):
++    assert value == IsPhoneNumber('GB')
++    assert value == IsPhoneNumber('gb')
++
++
++@pytest.mark.parametrize(
++    'value',
++    ['555-123-4567', '+1-555-123-4567', '2079460958', '+33 1 42 68 53 00', '020 7946 09', ''],
++)
++def test_gb_invalid(value):
++    assert value != IsPhoneNumber('GB')
++
++
++@pytest.mark.parametrize('country', ['FR', 'DE', 'JP', 'fr'])
++def test_unknown_country_generic(country):
++    assert '+33 1 42 68 53 00' == IsPhoneNumber(country)
++    assert '+49 30 12345678' == IsPhoneNumber(country)
++    assert '555-123-4567' != IsPhoneNumber(country)
++
++
++def test_repr():
++    assert repr(IsPhoneNumber()) == 'IsPhoneNumber(*)'
++    assert repr(IsPhoneNumber('US')) == "IsPhoneNumber('US')"
++    assert repr(IsPhoneNumber('gb')) == "IsPhoneNumber('gb')"
++
++
++def test_repr_after_match():
++    v = IsPhoneNumber('US')
++    assert '555-123-4567' == v
++    assert repr(v) == "'555-123-4567'"

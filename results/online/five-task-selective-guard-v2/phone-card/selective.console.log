@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "run_id": "phone-card-team-staged36-i480000-generous-verified-recovery-selective-v2-r1-f81efc6f",
+  "task": "phone-card",
+  "features": [
+    5,
+    6
+  ],
+  "intervention_policy": "selective-v2",
+  "coder_submit_cap": null,
+  "native_submit_budget": true,
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "base_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "image_id": "sha256:a46ada7ecc1c2fd6fe16ba938974e2168627e734fa9a843eae7f2c0517db7077",
+  "max_requests": null,
+  "max_total_tokens": 1200000,
+  "role_token_limits": {
+    "integrator": 480000,
+    "coder_a": 360000,
+    "coder_b": 360000
+  },
+  "reclaim_coder_tokens": false,
+  "max_output_tokens_per_request": 2048,
+  "max_cost_cny": null,
+  "timeout_seconds": 2700,
+  "max_total_output_tokens": null,
+  "conservative_cost_cny": null,
+  "framework": {
+    "status": "completed",
+    "reason": null,
+    "tokens": 517624
+  },
+  "requests": 51,
+  "requests_denied": null,
+  "retries": 0,
+  "elapsed_seconds": 248.963,
+  "head_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "generation_elapsed_seconds": 242.902,
+  "working_tree_clean": false,
+  "handoffs": {},
+  "requests_by_phase": null,
+  "phase_limits": null,
+  "candidate_inventory": {
+    "coder_a": "coder_a: VERIFIED CANDIDATE at /tmp/opencollab-coder_a-fb2645811bcaf28d161468c072468febbe9d4a6c43c0bf2ac408780c86e706fb-verified.patch. Apply relative to the common base.",
+    "coder_b": "coder_b: VERIFIED CANDIDATE at /tmp/opencollab-coder_b-0499f48e40d02a5780f1d1c0a504c5b8cc359054a48789d3f482d36b548d6f16-verified.patch. Apply relative to the common base."
+  },
+  "stage_errors": {},
+  "token_reallocation": null,
+  "host_dispatch_receipts": {
+    "coder_a": "Message queued to aid 1.",
+    "coder_b": "Message queued to aid 2."
+  },
+  "verified_delivery": {
+    "review": {
+      "status": "frozen",
+      "sha256": "297c963904dff1d8cc8d05531a316660649d21cabefe3693c02c568291dde857"
+    },
+    "attempts": [
+      {
+        "role": "integrator",
+        "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2/phone-card/selective/generation/handoff-admission/8876f73933231aa23e7fd71c0b7cfcc8f0b0cecc2761b1423b0fb69fef4b20db/candidate.patch",
+        "sha256": "c1250f41b5c7b6d43a45c82d50ff7d29b45c2bbd37fd6f9fcb230288a862901b",
+        "original_sha256": "c1250f41b5c7b6d43a45c82d50ff7d29b45c2bbd37fd6f9fcb230288a862901b",
+        "verification_key": "8876f73933231aa23e7fd71c0b7cfcc8f0b0cecc2761b1423b0fb69fef4b20db",
+        "status": "fail",
+        "removed_paths": [],
+        "evaluation_eligible": true,
+        "policy_action": "block"
+      },
+      {
+        "role": "integrator",
+        "rejected": "Handoff rejected by public checks. Verify the failure in your workspace and resubmit the candidate."
+      },
+      {
+        "role": "integrator",
+        "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2/phone-card/selective/generation/handoff-admission/5ca8c251c2a5a308f3dbddf139428c7dc615c78fa2e490e8d24c797e40032baa/candidate.patch",
+        "sha256": "1d4322b919dfad08ea29f1f0a7385d4c7d7b6ef8c2f91277280355d3a4700512",
+        "original_sha256": "1d4322b919dfad08ea29f1f0a7385d4c7d7b6ef8c2f91277280355d3a4700512",
+        "verification_key": "5ca8c251c2a5a308f3dbddf139428c7dc615c78fa2e490e8d24c797e40032baa",
+        "status": "pass",
+        "removed_paths": [],
+        "evaluation_eligible": true,
+        "policy_action": "pass"
+      }
+    ],
+    "saved_commit": null,
+    "final_capture_matches_verification": true,
+    "buffered_notes": [
+      {
+        "role": "coder_a",
+        "summary": "IsPhoneNumber interface contract",
+        "content": "Coder A contract for IsPhoneNumber (feature: phone number validator).\n\nFiles touched by me:\n- dirty_equals/_other.py: added `import re`, `Optional` to typing import, and class `IsPhoneNumber(DirtyEquals[str])` at end of file.\n- dirty_equals/__init__.py: `from ._other import FunctionCheck, IsJson, IsPhoneNumber, IsUUID` and `'IsPhoneNumber'` added to `__all__` (after 'IsUUID').\n- docs/types/other.md: added `::: dirty_equals.IsPhoneNumber`.\n- tests/test_phone_number.py: feature-specific tests (33 cases).\n\nPublic signature:\n    class IsPhoneNumber(DirtyEquals[str]):\n        def __init__(self, country_code: Optional[str] = None) -> None\n        def equals(self, other: Any) -> bool\n\nBehavior:\n- Only `str` inputs accepted; non-str -> False.\n- country_code case-insensitive (normalized upper); non-str country_code raises TypeError.\n- repr: `IsPhoneNumber(*)` with no country; `IsPhoneNumber('US')` / `IsPhoneNumber('GB')` otherwise.\n- US: 10-digit national or +1 international; 11 digits without +1 rejected.\n- GB: national starting with 0 or +44 international; US/GB numbers mutually rejected.\n- Unknown country (FR/DE/JP) or no country: generic international `+<cc>` + 7-15 digits with space/dash/dot/paren delimiters; bare national numbers are not valid there.\n\nFull suite green: 520 passed (including tests/test_docs.py). Ping me for any signature change."
+      },
+      {
+        "role": "coder_b",
+        "summary": "IsCreditCard interface contract",
+        "content": "Coder B contract for IsCreditCard:\n\nFiles: `dirty_equals/_other.py` (new class + private `_luhn_check` helper), `dirty_equals/__init__.py` (import + `__all__` entry under \"# other\"), `tests/test_credit_card.py` (new feature test file).\n\nPublic API: `IsCreditCard(issuer: Literal[None, 'Visa', 'Mastercard', 'AmericanExpress'] = None)`.\n- Accepts str (spaces/dashes stripped) and int; bool/other types -> False.\n- Luhn check plus optional issuer prefix check (Visa '4'; Mastercard 51-55 or 2221-2720; AmericanExpress 34/37).\n- repr: `IsCreditCard(*)` / `IsCreditCard('Visa')`; matched value repr on success.\n- Unknown issuer -> ValueError inside equals -> comparison False.\n\nFocused check: `python -m pytest tests/test_credit_card.py -q`; full suite `python -m pytest tests/ -q` -> 513 passed. flake8 not installed in env (make lint unavailable)."
+      }
+    ],
+    "coder_submit_attempts": [
+      {
+        "role": "coder_a",
+        "status": "pass",
+        "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2/phone-card/selective/generation/handoff-admission/b87f2aff2bbc5199de29a6eff3b73e8b489da0373c7e9c8c206934acb13d073a/candidate.patch",
+        "sha256": "fb2645811bcaf28d161468c072468febbe9d4a6c43c0bf2ac408780c86e706fb",
+        "original_sha256": "fb2645811bcaf28d161468c072468febbe9d4a6c43c0bf2ac408780c86e706fb",
+        "verification_key": "b87f2aff2bbc5199de29a6eff3b73e8b489da0373c7e9c8c206934acb13d073a",
+        "removed_paths": [],
+        "evaluation_eligible": true,
+        "policy_action": "pass",
+        "turn_outcome": "submitted_verified"
+      },
+      {
+        "role": "coder_b",
+        "status": "pass",
+        "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2/phone-card/selective/generation/handoff-admission/4aad3325b0f349f4d56f5e9968bf5c8cf222a44e5068ce85df19fdc016d55dff/candidate.patch",
+        "sha256": "0499f48e40d02a5780f1d1c0a504c5b8cc359054a48789d3f482d36b548d6f16",
+        "original_sha256": "0499f48e40d02a5780f1d1c0a504c5b8cc359054a48789d3f482d36b548d6f16",
+        "verification_key": "4aad3325b0f349f4d56f5e9968bf5c8cf222a44e5068ce85df19fdc016d55dff",
+        "removed_paths": [],
+        "evaluation_eligible": true,
+        "policy_action": "pass",
+        "turn_outcome": "submitted_verified"
+      }
+    ],
+    "coder_submit_cap": null,
+    "accepted_artifact": {
+      "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2/phone-card/selective/generation/handoff-admission/5ca8c251c2a5a308f3dbddf139428c7dc615c78fa2e490e8d24c797e40032baa/candidate.patch",
+      "sha256": "1d4322b919dfad08ea29f1f0a7385d4c7d7b6ef8c2f91277280355d3a4700512",
+      "original_sha256": "1d4322b919dfad08ea29f1f0a7385d4c7d7b6ef8c2f91277280355d3a4700512",
+      "verification_key": "5ca8c251c2a5a308f3dbddf139428c7dc615c78fa2e490e8d24c797e40032baa",
+      "status": "pass",
+      "removed_paths": [],
+      "evaluation_eligible": true,
+      "policy_action": "pass"
+    }
+  },
+  "validation_and_recovery": {
+    "final_delivery_status": "accepted",
+    "evaluation_source_role": "integrator",
+    "evaluation_candidate": {
+      "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2/phone-card/selective/generation/handoff-admission/5ca8c251c2a5a308f3dbddf139428c7dc615c78fa2e490e8d24c797e40032baa/candidate.patch",
+      "sha256": "1d4322b919dfad08ea29f1f0a7385d4c7d7b6ef8c2f91277280355d3a4700512",
+      "original_sha256": "1d4322b919dfad08ea29f1f0a7385d4c7d7b6ef8c2f91277280355d3a4700512",
+      "verification_key": "5ca8c251c2a5a308f3dbddf139428c7dc615c78fa2e490e8d24c797e40032baa",
+      "status": "pass",
+      "removed_paths": [],
+      "evaluation_eligible": true,
+      "policy_action": "pass"
+    },
+    "verified_coder_deliveries": {
+      "coder_a": {
+        "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2/phone-card/selective/generation/handoff-admission/b87f2aff2bbc5199de29a6eff3b73e8b489da0373c7e9c8c206934acb13d073a/candidate.patch",
+        "sha256": "fb2645811bcaf28d161468c072468febbe9d4a6c43c0bf2ac408780c86e706fb",
+        "original_sha256": "fb2645811bcaf28d161468c072468febbe9d4a6c43c0bf2ac408780c86e706fb",
+        "verification_key": "b87f2aff2bbc5199de29a6eff3b73e8b489da0373c7e9c8c206934acb13d073a",
+        "status": "pass",
+        "removed_paths": [],
+        "evaluation_eligible": true,
+        "policy_action": "pass",
+        "remote": "/tmp/opencollab-coder_a-fb2645811bcaf28d161468c072468febbe9d4a6c43c0bf2ac408780c86e706fb-verified.patch",
+        "delivery_status": "verified"
+      },
+      "coder_b": {
+        "path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2/phone-card/selective/generation/handoff-admission/4aad3325b0f349f4d56f5e9968bf5c8cf222a44e5068ce85df19fdc016d55dff/candidate.patch",
+        "sha256": "0499f48e40d02a5780f1d1c0a504c5b8cc359054a48789d3f482d36b548d6f16",
+        "original_sha256": "0499f48e40d02a5780f1d1c0a504c5b8cc359054a48789d3f482d36b548d6f16",
+        "verification_key": "4aad3325b0f349f4d56f5e9968bf5c8cf222a44e5068ce85df19fdc016d55dff",
+        "status": "pass",
+        "removed_paths": [],
+        "evaluation_eligible": true,
+        "policy_action": "pass",
+        "remote": "/tmp/opencollab-coder_b-0499f48e40d02a5780f1d1c0a504c5b8cc359054a48789d3f482d36b548d6f16-verified.patch",
+        "delivery_status": "verified"
+      }
+    },
+    "unverified_coder_recovery": {}
+  },
+  "containers": {
+    "integrator": "bc580b14bac2c3d85358a0f7f02b55f99b4e57024ca7c7fd5f8441a2286597bb",
+    "coder_a": "a8a370f28fa7de0687101ea41d64ef0390bf5c3c55e5e4dd89e469abe5ebfb31",
+    "coder_b": "34fb85515e2317b5f96990bee80467c81d3b0bedadce21dea82f06e4d35985cf"
+  },
+  "capture_errors": {},
+  "evaluations": [
+    {
+      "feature": 5,
+      "tests_started": true,
+      "passed": false
+    },
+    {
+      "feature": 6,
+      "tests_started": true,
+      "passed": false
+    }
+  ],
+  "diagnostic_evaluations": [],
+  "budget_backend": "opencollab_native",
+  "max_steps_per_seat": 36
+}

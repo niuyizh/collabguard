@@ -1,0 +1,65 @@
+diff --git a/tests/test_regex.py b/tests/test_regex.py
+new file mode 100644
+index 0000000..3081495
+--- /dev/null
++++ b/tests/test_regex.py
+@@ -0,0 +1,59 @@
++import re
++
++import pytest
++
++from dirty_equals import IsRegex
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('abc123', IsRegex(r'^[a-z]+\d+$')),
++        ('abc123', IsRegex(r'^[a-z]+\d+$', 0)),
++        ('ABC', IsRegex(r'^[a-z]+$', re.IGNORECASE)),
++        ('ABC', IsRegex(re.compile(r'^[a-z]+$', re.IGNORECASE))),
++        ('abc', IsRegex(re.compile(r'^[a-z]+$'))),
++        ('', IsRegex(r'^$')),
++    ],
++)
++def test_is_regex_true(other, dirty):
++    assert other == dirty
++    assert not other != dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('abc', IsRegex(r'^[a-z]+\d+$')),
++        ('ABC', IsRegex(r'^[a-z]+$')),
++        ('abc123', IsRegex(r'^[a-z]+$')),
++        ('abc123def', IsRegex(r'[a-z]+')),
++        (123, IsRegex(r'^\d+$')),
++        (None, IsRegex(r'.*')),
++        (b'abc', IsRegex(r'^[a-z]+$')),
++    ],
++)
++def test_is_regex_false(other, dirty):
++    assert other != dirty
++    assert not other == dirty
++
++
++def test_is_regex_repr():
++    is_regex = IsRegex(r'^\d+$')
++    with pytest.raises(AssertionError):
++        assert 'abc' == is_regex
++    assert str(is_regex) == "IsRegex('^\\\\d+$')"
++    assert repr(is_regex) == "IsRegex('^\\\\d+$')"
++
++
++def test_is_regex_repr_flags():
++    is_regex = IsRegex(r'^[a-z]+$', re.IGNORECASE)
++    with pytest.raises(AssertionError):
++        assert '123' == is_regex
++    assert str(is_regex) == "IsRegex('^[a-z]+$', re.IGNORECASE)"
++
++
++def test_is_regex_value():
++    is_regex = IsRegex(r'^[a-z]+$')
++    assert 'abc' == is_regex
++    assert is_regex.value == 'abc'

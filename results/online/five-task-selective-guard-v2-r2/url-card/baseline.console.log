@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "run_id": "url-card-team-staged36-i480000-generous-verified-r1-0da14c1a",
+  "task": "url-card",
+  "features": [
+    4,
+    6
+  ],
+  "coder_submit_cap": null,
+  "native_submit_budget": true,
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "base_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "image_id": "sha256:a46ada7ecc1c2fd6fe16ba938974e2168627e734fa9a843eae7f2c0517db7077",
+  "max_requests": null,
+  "max_total_tokens": 1200000,
+  "role_token_limits": {
+    "integrator": 480000,
+    "coder_a": 360000,
+    "coder_b": 360000
+  },
+  "reclaim_coder_tokens": false,
+  "max_output_tokens_per_request": 2048,
+  "max_cost_cny": null,
+  "timeout_seconds": 2700,
+  "max_total_output_tokens": null,
+  "conservative_cost_cny": null,
+  "framework": {
+    "status": "completed",
+    "reason": null,
+    "tokens": 682153
+  },
+  "requests": 60,
+  "requests_denied": null,
+  "retries": 0,
+  "elapsed_seconds": 166.375,
+  "head_commit": "4b1c8620d838c4bd714a19768c8bef4a69307ce4",
+  "generation_elapsed_seconds": 162.66,
+  "working_tree_clean": true,
+  "handoffs": {
+    "coder_a": "3e64cfe986870cecba8bf2f95050028d7737af07",
+    "coder_b": "a1ffec8c7949316a86aaf4d0810abbe6c5af84a3"
+  },
+  "requests_by_phase": null,
+  "phase_limits": null,
+  "candidate_inventory": {
+    "coder_a": "coder_a: complete patch from commit 3e64cfe986870cecba8bf2f95050028d7737af07 at /tmp/opencollab-coder_a-candidate.patch. Apply all changes from the common base. Do not also cherry-pick this role's commits. Validate the implementation and fix conflicts.",
+    "coder_b": "coder_b: complete patch from commit a1ffec8c7949316a86aaf4d0810abbe6c5af84a3 at /tmp/opencollab-coder_b-candidate.patch. Apply all changes from the common base. Do not also cherry-pick this role's commits. Validate the implementation and fix conflicts."
+  },
+  "stage_errors": {},
+  "token_reallocation": null,
+  "host_dispatch_receipts": {
+    "coder_a": "Message queued to aid 1.",
+    "coder_b": "Message queued to aid 2."
+  },
+  "verified_delivery": {
+    "review": {
+      "status": "frozen",
+      "sha256": "167307301615e483cdba22d39ede1cae7a1856529d3a4e5576481cb20ab5bb4f"
+    },
+    "attempts": [
+      {
+        "role": "integrator",
+        "check": 1,
+        "exit_code": 1
+      },
+      {
+        "role": "integrator",
+        "rejected": "Public verification failed. Fix the first reproducible failure and submit again."
+      },
+      {
+        "role": "integrator",
+        "check": 3,
+        "exit_code": 0
+      }
+    ],
+    "saved_commit": "4b1c8620d838c4bd714a19768c8bef4a69307ce4",
+    "final_capture_matches_verification": true,
+    "buffered_notes": [
+      {
+        "role": "coder_a",
+        "summary": "IsURL interface contract (feature 4)",
+        "content": "Contract for feature 4 (IsURL), implemented by coder_a:\n\nFiles: dirty_equals/_other.py (new class IsURL), dirty_equals/__init__.py (export IsURL in imports and __all__), tests/test_url.py (new tests, feature-specific).\n\nPublic signature:\n```python\nclass IsURL(DirtyEquals[str]):\n    def __init__(self, protocol: Optional[Union[str, List[str]]] = None,\n                 domain: Optional[Union[str, List[str]]] = None): ...\n    def equals(self, other: Any) -> bool: ...\n```\nSemantics: urlparse-based; requires scheme and netloc; protocol matched against parsed.scheme (str or list); domain matched against parsed.netloc incl. port (str or list); non-str -> False. Repr: IsURL(*), IsURL('https'), IsURL('example.com'), IsURL('https', 'example.com') (positional order protocol, domain). Works as class or instance.\n\nFocused checks: `python -m pytest tests/test_url.py tests/test_other.py tests/test_docs.py -q`"
+      },
+      {
+        "role": "coder_b",
+        "summary": "Interface contract for IsCreditCard (feature 6)",
+        "content": "Contract for my feature (IsCreditCard, feature 6):\n\nFiles I touch (only these):\n- `dirty_equals/_other.py` \u2014 new `class IsCreditCard(DirtyEquals[str])` appended\n- `dirty_equals/__init__.py` \u2014 `IsCreditCard` added to `from ._other import ...` and to `__all__` in the `# other` section (after `'IsUUID'`)\n- `docs/types/other.md` \u2014 `::: dirty_equals.IsCreditCard`\n- `tests/test_credit_card.py` \u2014 new feature-specific tests (existing tests untouched)\n\nPublic signature:\n```python\nclass IsCreditCard(DirtyEquals[str]):\n    def __init__(self, issuer: Literal[None, 'Visa', 'Mastercard', 'AmericanExpress'] = None): ...\n```\n- Bare `IsCreditCard` (class used directly) matches any Luhn-valid number.\n- `IsCreditCard('Visa' | 'Mastercard' | 'AmericanExpress')` also requires the issuer prefix (case-sensitive names, `AmericanExpress` one word).\n- Accepts `str` (spaces/hyphens stripped) and `int`; other types are not equal.\n- Unknown issuer name -> `ValueError` at construction.\n- repr: `IsCreditCard(*)` / `IsCreditCard('Visa')`.\n\nMerge note: `dirty_equals/__init__.py` is shared with coder_a \u2014 merge both import lines and both `__all__` entries rather than taking one side."
+      }
+    ],
+    "coder_submit_attempts": [],
+    "coder_submit_cap": null
+  },
+  "containers": {
+    "integrator": "d4bb17119574ec911f13532f5a78c484d9d555865bacb9ea2f7b656b86126ac5",
+    "coder_a": "dfcc726d8c8e6497c19e562d9721e2cc0ea1609d3a9b151e0aa9fa2f68894b5b",
+    "coder_b": "cc1b42a4d12cb7f249a8cc3ffd4089188ad25ed4e975f188420f068bf20e395a"
+  },
+  "capture_errors": {},
+  "evaluations": [
+    {
+      "feature": 4,
+      "tests_started": true,
+      "passed": true
+    },
+    {
+      "feature": 6,
+      "tests_started": true,
+      "passed": false
+    }
+  ],
+  "diagnostic_evaluations": [
+    {
+      "feature": 4,
+      "tests_started": true,
+      "passed": true
+    },
+    {
+      "feature": 6,
+      "tests_started": true,
+      "passed": false
+    }
+  ],
+  "budget_backend": "opencollab_native",
+  "max_steps_per_seat": 36
+}

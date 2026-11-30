@@ -1,0 +1,112 @@
+[
+  {
+    "status": "abstain",
+    "findings": [
+      {
+        "verdict": "abstain",
+        "code": "unregistered_write_claim",
+        "resource": {
+          "kind": "file",
+          "path": "tests/test_other.py",
+          "symbol": ""
+        }
+      }
+    ],
+    "enqueued": false,
+    "receipt": "Dispatch for coder_a staged (abstain); host rechecks before enqueue.",
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "to_role": "coder_a",
+      "scope": "local/coder_a",
+      "revision": "7963aac522a1b8b5f8c572f316967201cb5d777a5b8ac2fd5dfbd4ab79ee0e3b",
+      "writes": [
+        {
+          "kind": "definition",
+          "path": "dirty_equals/_other.py",
+          "symbol": "IsURL"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsURL"
+        },
+        {
+          "kind": "file",
+          "path": "tests/test_other.py"
+        }
+      ],
+      "requires": [
+        "base:runtime"
+      ],
+      "note": "Feature A: add IsURL to dirty_equals/_other.py (class IsURL(DirtyEquals[str])) and export it from dirty_equals/__init__.py __all__ (in the '# other' group, after IsUUID). Do NOT touch any other file; coder_b is concurrently adding IsCreditCard to the same two files, so keep your edits minimal and localized (append the class at the end of _other.py, add one __all__ line). Do not edit existing tests; add new tests only by appending to tests/test_other.py.\n\nRequired behavior (public contract):\n- IsURL() / bare IsURL validates URL structure via urllib.parse.urlparse: scheme and netloc must both be non-empty. 'https://example.com' and 'https://example.com/path?q=1' pass; 'not a url' fails.\n- protocol param: accepts a single str or a list of allowed protocol strings. IsURL('https') matches 'https://example.com' but not 'http://example.com'; IsURL(['http','https']) matches both, rejects 'ftp://example.com'.\n- domain param: compared against the FULL netloc (including port), not hostname. IsURL(domain='example.com') matches 'https://example.com', rejects 'https://other.com'; IsURL(domain='example.com:8080') matches 'https://example.com:8080' and rejects 'https://example.com'.\n- Signature: IsURL(protocol=None, domain=None) — both usable positionally in that order, and domain also as keyword.\n- Repr (use plain_repr from ._utils so strings are unquoted inside the parens): IsURL() -> 'IsURL(*)'; IsURL('https') -> \"IsURL('https')\"; IsURL(domain='example.com') -> \"IsURL('example.com')\"; IsURL('https','example.com') -> \"IsURL('https', 'example.com')\". Note DirtyEquals.__repr__ returns repr(other) after a successful comparison, so check repr on a fresh instance.\n- Non-str inputs must not raise (return False). Include a docstring with a ```py title=\"IsURL\"``` example block (tests/test_docs.py executes docstring examples).\nVerify with: cd /workspace && python -m pytest tests/test_other.py tests/test_docs.py -q. Report the exact diff you made."
+    }
+  },
+  {
+    "status": "abstain",
+    "findings": [
+      {
+        "verdict": "abstain",
+        "code": "unregistered_write_claim",
+        "resource": {
+          "kind": "file",
+          "path": "tests/test_other.py",
+          "symbol": ""
+        }
+      }
+    ],
+    "enqueued": false,
+    "receipt": "Dispatch for coder_b staged (abstain); host rechecks before enqueue.",
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "to_role": "coder_b",
+      "scope": "local/coder_b",
+      "revision": "1b9fabd4d9e96068fdb85cdec7bad899d5107b79fc2d548fc2153e2f3e81972d",
+      "writes": [
+        {
+          "kind": "definition",
+          "path": "dirty_equals/_other.py",
+          "symbol": "IsCreditCard"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsCreditCard"
+        },
+        {
+          "kind": "file",
+          "path": "tests/test_other.py"
+        }
+      ],
+      "requires": [
+        "base:runtime"
+      ],
+      "note": "Feature B: add IsCreditCard to dirty_equals/_other.py (class IsCreditCard(DirtyEquals[str])) and export it from dirty_equals/__init__.py __all__ (in the '# other' group). Do NOT touch any other file; coder_a is concurrently adding IsURL to the same two files, so keep edits minimal and localized (append the class at the end of _other.py, add one __all__ line). Do not edit existing tests; add new tests only by appending to tests/test_other.py.\n\nRequired behavior (public contract):\n- IsCreditCard() / bare IsCreditCard validates via the Luhn algorithm. Accepts str and int inputs; strips spaces (and hyphens) from strings before validating. '4111111111111111', '4111 1111 1111 1111' and 4111111111111111 pass; '4111111111111112' and 'not a card' fail. Non-str/int inputs must not raise (return False).\n- Optional issuer param, matched case-sensitively, exactly 'Visa', 'Mastercard', 'AmericanExpress' (one word). '4111111111111111' == IsCreditCard('Visa'); != IsCreditCard('Mastercard'); '5555555555554444' == IsCreditCard('Mastercard'); '378282246310005' == IsCreditCard('AmericanExpress'); '4111111111111111' != IsCreditCard('American Express') and != IsCreditCard('visa'). An unknown issuer name should simply not match (return False) rather than raise.\n- Repr: IsCreditCard() -> 'IsCreditCard(*)'; IsCreditCard('Visa') -> \"IsCreditCard('Visa')\" (use plain_repr from ._utils). Note DirtyEquals.__repr__ returns repr(other) after a successful comparison, so check repr on a fresh instance.\n- Include a docstring with a ```py title=\"IsCreditCard\"``` example block (tests/test_docs.py executes docstring examples).\nVerify with: cd /workspace && python -m pytest tests/test_other.py tests/test_docs.py -q. Report the exact diff you made."
+    }
+  },
+  {
+    "route": "publish",
+    "status": "abstain",
+    "role": "coder_a",
+    "enqueued": true,
+    "receipt": "Message queued to aid 1.",
+    "contract_version": "7963aac522a1b8b5f8c572f316967201cb5d777a5b8ac2fd5dfbd4ab79ee0e3b"
+  },
+  {
+    "route": "publish",
+    "status": "abstain",
+    "role": "coder_b",
+    "enqueued": true,
+    "receipt": "Message queued to aid 2.",
+    "contract_version": "1b9fabd4d9e96068fdb85cdec7bad899d5107b79fc2d548fc2153e2f3e81972d"
+  },
+  {
+    "route": "batch",
+    "status": "sealed",
+    "roles": [
+      "coder_a",
+      "coder_b"
+    ]
+  }
+]

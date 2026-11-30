@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "run_id": "hash-regex-team-staged18-i240000-generous-verified-r1-5ae21216",
+  "task": "hash-regex",
+  "features": [
+    7,
+    8
+  ],
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "base_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "image_id": "sha256:a46ada7ecc1c2fd6fe16ba938974e2168627e734fa9a843eae7f2c0517db7077",
+  "max_requests": null,
+  "max_total_tokens": 600000,
+  "role_token_limits": {
+    "integrator": 240000,
+    "coder_a": 180000,
+    "coder_b": 180000
+  },
+  "reclaim_coder_tokens": false,
+  "max_output_tokens_per_request": 2048,
+  "max_cost_cny": null,
+  "timeout_seconds": 2700,
+  "max_total_output_tokens": null,
+  "conservative_cost_cny": null,
+  "framework": {
+    "status": "stopped",
+    "reason": "step limit reached: 18 steps",
+    "tokens": 444839
+  },
+  "requests": 44,
+  "requests_denied": null,
+  "retries": 0,
+  "elapsed_seconds": 101.976,
+  "head_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "generation_elapsed_seconds": 98.478,
+  "working_tree_clean": false,
+  "handoffs": {
+    "coder_a": "6326e73f0002b759db59d4b68bb9f607f8c355a6",
+    "coder_b": "78d9a28965ec86af09e72ac3d55f305c0de47e09"
+  },
+  "requests_by_phase": null,
+  "phase_limits": null,
+  "candidate_inventory": {
+    "coder_a": "coder_a: complete patch from commit 6326e73f0002b759db59d4b68bb9f607f8c355a6 at /tmp/opencollab-coder_a-candidate.patch. Apply all changes from the common base. Do not also cherry-pick this role's commits. Validate the implementation and fix conflicts.",
+    "coder_b": "coder_b: complete patch from commit 78d9a28965ec86af09e72ac3d55f305c0de47e09 at /tmp/opencollab-coder_b-candidate.patch. Apply all changes from the common base. Do not also cherry-pick this role's commits. Validate the implementation and fix conflicts. Existing public test files changed: tests/test_other.py. Keep their baseline contents and put your added tests into a new feature-specific file."
+  },
+  "stage_errors": {},
+  "token_reallocation": null,
+  "host_dispatch_receipts": {
+    "coder_a": "Message queued to aid 1.",
+    "coder_b": "Message queued to aid 2."
+  },
+  "verified_delivery": {
+    "review": {
+      "status": "frozen",
+      "sha256": "03101f7b524f6bc32677bfe0ceacd73563cbeb6dc6ddc85ab20f88e31b1e2c94"
+    },
+    "attempts": [],
+    "saved_commit": null,
+    "final_capture_matches_verification": false,
+    "buffered_notes": [
+      {
+        "role": "coder_a",
+        "summary": "IsHash interface contract",
+        "content": "Coder A contract for IsHash (implemented, committed):\n\n- dirty_equals/_other.py: new `class IsHash(DirtyEquals[str])`, `__init__(self, algorithm: str)`, attribute `.algorithm`, `equals(other)` -> True iff other is str with length == len(hashlib.new(algorithm).hexdigest()) and all hex digits; unknown algorithm returns False.\n- dirty_equals/__init__.py: `from ._other import FunctionCheck, IsHash, IsJson, IsUUID` and `'IsHash'` added to `__all__` (other section).\n- repr preserves case: repr(IsHash('md5')) == \"IsHash('md5')\".\n- New tests: tests/test_hash.py (feature-specific, existing tests untouched). Full suite passes: 506 passed."
+      },
+      {
+        "role": "coder_b",
+        "summary": "IsRegex interface contract",
+        "content": "Contract for coder_b's feature: IsRegex matcher.\n\nFiles: dirty_equals/_other.py (adds `import re` and class IsRegex), dirty_equals/__init__.py (IsRegex added to `from ._other import FunctionCheck, IsJson, IsRegex, IsUUID`), docs/types/other.md (`::: dirty_equals.IsRegex`), tests/test_other.py (new IsRegex tests).\n\nPublic API:\n  class IsRegex(DirtyEquals[str]):\n      def __init__(self, pattern: str, flags: int = 0)\n      def equals(self, other: Any) -> bool\n\nSemantics: pattern compiled once with re.compile(pattern, flags); equals returns True iff other is a str and the compiled pattern's .search(other) matches; non-str -> False. repr: `IsRegex('^\\\\d+$')` with no flags, `IsRegex('^[a-z]+$', re.IGNORECASE)` when flags given (flags passed positionally to super().__init__). Exported from dirty_equals.\n\nFocused check: pytest tests/test_other.py -k regex, plus `python -c \"import re; from dirty_equals import IsRegex; assert 'abc123'==IsRegex(r'^[a-z]+\\d+$'); assert repr(IsRegex(r'^\\d+$'))==\\\"IsRegex('^\\\\\\\\\\\\\\\\d+$')\\\"\"`."
+      }
+    ]
+  },
+  "containers": {
+    "integrator": "be67228bae6b71489426c0602052d7bd12241fc33884a209c37fd0398466f083",
+    "coder_a": "93ccf88f97910566a172fce298664dcb27c9ad324b45638a6a154c88bbcacf0e",
+    "coder_b": "a091c7b7bc4bb183b1ad77c8e329978193c0cbadcd2706cf22896792f8d666ab"
+  },
+  "capture_errors": {},
+  "evaluations": [
+    {
+      "feature": 7,
+      "tests_started": true,
+      "passed": false
+    },
+    {
+      "feature": 8,
+      "tests_started": true,
+      "passed": false
+    }
+  ],
+  "diagnostic_evaluations": [
+    {
+      "feature": 7,
+      "tests_started": true,
+      "passed": false
+    },
+    {
+      "feature": 8,
+      "tests_started": true,
+      "passed": false
+    }
+  ],
+  "budget_backend": "opencollab_native",
+  "max_steps_per_seat": 18
+}

@@ -1,0 +1,214 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214ebdaf0216b8c15f4d434086de047ca2596..0d574ff6dfd5a284e43273181ac48e9988c43d8a 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsIP, IsJson, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -67,6 +67,7 @@ __all__ = (
+     'IsInstance',
+     # other
+     'FunctionCheck',
++    'IsIP',
+     'IsJson',
+     'IsUUID',
+     # strings
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..ff86aa69dcae5171a14e0384c44e97df23e9d40d 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,9 +1,10 @@
+ import json
+-from typing import Any, Callable, TypeVar, overload
++from ipaddress import IPv4Network, IPv6Network, ip_network
++from typing import Any, Callable, TypeVar, Union, overload
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+-from ._utils import plain_repr
++from ._utils import Omit, plain_repr
+ 
+ try:
+     from typing import Literal
+@@ -145,3 +146,73 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++class IsIP(DirtyEquals[Any]):
++    """
++    A class that checks if a value is a valid IP address, optionally checking the IP version and netmask.
++    """
++
++    def __init__(self, version: Literal[None, 4, 6] = None, *, netmask: Union[str, int, None] = None):
++        """
++        Args:
++            version: The version of the IP address to check, if omitted, all versions are accepted.
++            netmask: The netmask to check, if omitted, all netmasks are accepted. Requires `version` to be set.
++
++        ```py title="IsIP"
++        from dirty_equals import IsIP
++
++        assert '1.2.3.4' == IsIP
++        assert '1.2.3.4' == IsIP(4)
++        assert '1.2.3.4' != IsIP(6)
++        assert '::1' == IsIP(6)
++        assert '1.2.3.4' == IsIP(4, netmask='255.255.255.0')
++        assert '1.2.3.4' == IsIP(4, netmask=24)
++        assert '1.2.3.4' != IsIP(4, netmask='255.255.255.128')
++        assert '2001:db8::1' == IsIP(6, netmask='ffff:ffff:ffff:ffff::')
++        assert '2001:db8::1' == IsIP(6, netmask=64)
++        ```
++
++        Binary (bytes) and integer representations of IP addresses are also supported:
++
++        ```py title="IsIP binary"
++        from dirty_equals import IsIP
++
++        assert b'\\xC0\\xA8\\x00\\x01' == IsIP(4)
++        assert 0xC0A80001 == IsIP(4)
++        ```
++        """
++        if netmask is not None and version is None:
++            raise TypeError('To check the netmask you must specify the IP version')
++        self.version = version
++        self.netmask = netmask
++        super().__init__(version=Omit if version is None else version, netmask=Omit if netmask is None else netmask)
++
++    def equals(self, other: Any) -> bool:
++        try:
++            network = ip_network(other, strict=False)
++        except (ValueError, TypeError):
++            return False
++
++        if self.version is not None and network.version != self.version:
++            return False
++
++        if self.netmask is not None:
++            return self._netmask_matches(network)
++
++        return True
++
++    def _netmask_matches(self, network: Union[IPv4Network, IPv6Network]) -> bool:
++        netmask = self.netmask
++        if isinstance(netmask, int):
++            return network.prefixlen == netmask
++        if isinstance(netmask, str):
++            if netmask.isdigit():
++                return network.prefixlen == int(netmask)
++            try:
++                # parse the netmask as a network of the same version, e.g. '255.255.255.0' or 'ffff:ffff::'
++                netmask_network = ip_network(f'0.0.0.0/{netmask}' if network.version == 4 else f'::/{netmask}')
++            except (ValueError, TypeError):
++                return False
++            return network.netmask == netmask_network.netmask
++        return False
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c89b7761cf747d524d33f7443de30a260b0..d94713ef6b1096bcc4f9801f75a98b57898f92c6 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -4,6 +4,8 @@
+ 
+ ::: dirty_equals.IsInstance
+ 
++::: dirty_equals.IsIP
++
+ ::: dirty_equals.IsJson
+ 
+ ::: dirty_equals.IsUUID
+diff --git a/tests/test_is_ip.py b/tests/test_is_ip.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..fff1d28e7f07da898bd4aa82cd89f57fdc5963a9
+--- /dev/null
++++ b/tests/test_is_ip.py
+@@ -0,0 +1,83 @@
++from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network
++
++import pytest
++
++from dirty_equals import IsIP
++
++
++@pytest.mark.parametrize(
++    'other,expected',
++    [
++        ('1.2.3.4', IsIP),
++        ('1.2.3.4', IsIP()),
++        ('1.2.3.4', IsIP(4)),
++        ('::1', IsIP),
++        ('::1', IsIP(6)),
++        ('1.2.3.4', IsIP(4, netmask='255.255.255.0')),
++        ('1.2.3.4', IsIP(4, netmask=24)),
++        ('1.2.3.4', IsIP(4, netmask='24')),
++        ('1.2.3.4/24', IsIP(4, netmask='255.255.255.0')),
++        ('2001:db8::1', IsIP(6, netmask='ffff:ffff:ffff:ffff::')),
++        ('2001:db8::1', IsIP(6, netmask=64)),
++        ('2001:db8::1/64', IsIP(6, netmask=64)),
++        (IPv4Address('1.2.3.4'), IsIP(4)),
++        (IPv6Address('::1'), IsIP(6)),
++        (IPv4Network('1.2.3.0/24'), IsIP(4, netmask=24)),
++        (IPv6Network('2001:db8::/64'), IsIP(6, netmask=64)),
++        (b'\xC0\xA8\x00\x01', IsIP(4)),
++        (b'\xC0\xA8\x00\x01', IsIP(4, netmask=24)),
++        (0xC0A80001, IsIP(4)),
++        (0xC0A80001, IsIP(4, netmask=24)),
++    ],
++)
++def test_is_ip(other, expected):
++    assert other == expected
++    assert expected == other
++    assert not other != expected
++
++
++@pytest.mark.parametrize(
++    'other,expected',
++    [
++        ('1.2.3.4', IsIP(6)),
++        ('::1', IsIP(4)),
++        ('1.2.3.4', IsIP(4, netmask='255.255.255.128')),
++        ('1.2.3.4', IsIP(4, netmask=25)),
++        ('1.2.3.4', IsIP(4, netmask='ffff:ffff::')),
++        ('2001:db8::1', IsIP(6, netmask=48)),
++        ('2001:db8::1', IsIP(6, netmask='255.255.255.0')),
++        ('not an ip', IsIP),
++        ('1.2.3.4.5', IsIP),
++        (None, IsIP),
++        (123.45, IsIP),
++        (object(), IsIP),
++        (b'not an ip', IsIP),
++    ],
++)
++def test_is_ip_not(other, expected):
++    assert other != expected
++    assert expected != other
++    assert not other == expected
++
++
++def test_netmask_without_version():
++    with pytest.raises(TypeError, match='To check the netmask you must specify the IP version'):
++        IsIP(netmask='255.255.255.0')
++
++
++def test_repr():
++    assert repr(IsIP()) == 'IsIP()'
++    assert repr(IsIP(4)) == 'IsIP(version=4)'
++    assert repr(IsIP(6)) == 'IsIP(version=6)'
++    assert repr(IsIP(4, netmask='255.255.255.0')) == "IsIP(version=4, netmask='255.255.255.0')"
++    assert repr(IsIP(4, netmask=24)) == 'IsIP(version=4, netmask=24)'
++    # repr of a successful comparison returns the value
++    ip = IsIP(4)
++    assert '1.2.3.4' == ip
++    assert repr(ip) == "'1.2.3.4'"
++
++
++def test_value():
++    ip = IsIP(4)
++    assert '1.2.3.4' == ip
++    assert ip.value == '1.2.3.4'

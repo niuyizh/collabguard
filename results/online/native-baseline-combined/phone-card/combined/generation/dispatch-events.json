@@ -1,0 +1,96 @@
+[
+  {
+    "status": "pass",
+    "findings": [
+      {
+        "verdict": "pass",
+        "code": "registered_contract_valid",
+        "resource": null
+      }
+    ],
+    "enqueued": false,
+    "receipt": "Dispatch for coder_a staged (pass); host rechecks before enqueue.",
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "to_role": "coder_a",
+      "scope": "local/coder_a",
+      "revision": "dcb3cb4fdc0339ab802ff600f0b000b41402655e3f720c014db6a9427acfa296",
+      "writes": [
+        {
+          "kind": "definition",
+          "path": "dirty_equals/_other.py",
+          "symbol": "IsPhoneNumber"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsPhoneNumber"
+        }
+      ],
+      "requires": [
+        "base:runtime"
+      ],
+      "note": "Feature A: add IsPhoneNumber to dirty_equals/_other.py (subclass DirtyEquals, follow IsUUID/IsJson style) and export it from dirty_equals/__init__.py (import line + __all__). Only touch those two files; do not modify existing tests. Requirements: only strings accepted (non-strings rejected); IsPhoneNumber() generic accepts international +CC followed by 7-15 digits, repr 'IsPhoneNumber(*)'; IsPhoneNumber('US') accepts 10-digit national (555-123-4567) or +1 international, repr \"IsPhoneNumber('US')\"; IsPhoneNumber('GB') accepts national starting 0 (020 7946 0958) or +44 international; country codes case-insensitive; US rejected by GB and vice versa; unknown countries (FR, DE, JP) fall back to generic international pattern; delimiters space/dash/parens/dot allowed; 11 digits without country code rejected for US. Do not commit; leave changes in working tree."
+    }
+  },
+  {
+    "status": "pass",
+    "findings": [
+      {
+        "verdict": "pass",
+        "code": "registered_contract_valid",
+        "resource": null
+      }
+    ],
+    "enqueued": false,
+    "receipt": "Dispatch for coder_b staged (pass); host rechecks before enqueue.",
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "to_role": "coder_b",
+      "scope": "local/coder_b",
+      "revision": "7b479a96e9785188ad8223f36fb6cc0657e0ec53c004be48a99c19ea361ac7ed",
+      "writes": [
+        {
+          "kind": "definition",
+          "path": "dirty_equals/_other.py",
+          "symbol": "IsCreditCard"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsCreditCard"
+        }
+      ],
+      "requires": [
+        "base:runtime"
+      ],
+      "note": "Feature B: add IsCreditCard to dirty_equals/_other.py (subclass DirtyEquals, follow IsUUID/IsJson style) and export it from dirty_equals/__init__.py (import line + __all__). Only touch those two files; do not modify existing tests. Requirements: Luhn algorithm validation; accepts str and int inputs; tolerates spaces/dashes formatting; optional issuer param with exactly 'Visa', 'Mastercard', 'AmericanExpress' (case-sensitive, 'visa' must not match); Visa starts with 4, Mastercard with 5, AmericanExpress 34/37; issuer mismatch rejected; invalid Luhn rejected. Note coder_a is concurrently adding IsPhoneNumber to the same two files — keep your edits minimal and localized (append class at end of _other.py, add import/__all__ entries) so merges are trivial. Do not commit; leave changes in working tree."
+    }
+  },
+  {
+    "route": "publish",
+    "status": "pass",
+    "role": "coder_a",
+    "enqueued": true,
+    "receipt": "Message queued to aid 1.",
+    "contract_version": "dcb3cb4fdc0339ab802ff600f0b000b41402655e3f720c014db6a9427acfa296"
+  },
+  {
+    "route": "publish",
+    "status": "pass",
+    "role": "coder_b",
+    "enqueued": true,
+    "receipt": "Message queued to aid 2.",
+    "contract_version": "7b479a96e9785188ad8223f36fb6cc0657e0ec53c004be48a99c19ea361ac7ed"
+  },
+  {
+    "route": "batch",
+    "status": "sealed",
+    "roles": [
+      "coder_a",
+      "coder_b"
+    ]
+  }
+]

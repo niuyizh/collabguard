@@ -1,0 +1,180 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214ebdaf0216b8c15f4d434086de047ca2596..4b8a84cc44f29d6c8f620467962d3ab5fe0d4870 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsCreditCard, IsJson, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -67,6 +67,7 @@ __all__ = (
+     'IsInstance',
+     # other
+     'FunctionCheck',
++    'IsCreditCard',
+     'IsJson',
+     'IsUUID',
+     # strings
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..c149486abfe1c26e30cbad765a9950768201242d 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -145,3 +145,76 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++class IsCreditCard(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid credit card number, optionally checking the issuer.
++    """
++
++    def __init__(self, issuer: Literal[None, 'Visa', 'Mastercard', 'AmericanExpress'] = None):
++        """
++        Args:
++            issuer: The issuer of the credit card to check, if omitted, any valid credit card number is accepted.
++
++        Validation is performed using the [Luhn algorithm](https://en.wikipedia.org/wiki/Luhn_algorithm),
++        if `issuer` is provided the card number must also match the pattern of that issuer.
++
++        ```py title="IsCreditCard"
++        from dirty_equals import IsCreditCard
++
++        assert '4111111111111111' == IsCreditCard
++        assert '4111111111111111' == IsCreditCard('Visa')
++        assert '4111 1111 1111 1111' == IsCreditCard('Visa')
++        assert 4111111111111111 == IsCreditCard('Visa')
++        assert '4111111111111111' != IsCreditCard('Mastercard')
++        assert '5555555555554444' == IsCreditCard('Mastercard')
++        assert '378282246310005' == IsCreditCard('AmericanExpress')
++        assert '4111111111111112' != IsCreditCard
++        ```
++        """
++        self.issuer = issuer
++        super().__init__(issuer or plain_repr('*'))
++
++    def equals(self, other: Any) -> bool:
++        if isinstance(other, bool):
++            return False
++        elif isinstance(other, int):
++            number = str(other)
++        elif isinstance(other, str):
++            number = other
++        else:
++            return False
++
++        # remove common formatting characters
++        number = number.replace(' ', '').replace('-', '')
++        if not number.isdigit() or not number.isascii():
++            return False
++
++        if not _luhn_check(number):
++            return False
++
++        if self.issuer is None:
++            return True
++        elif self.issuer == 'Visa':
++            return len(number) in (13, 16, 19) and number[0] == '4'
++        elif self.issuer == 'Mastercard':
++            return len(number) == 16 and (
++                number[:2] in ('51', '52', '53', '54', '55') or 2221 <= int(number[:4]) <= 2720
++            )
++        elif self.issuer == 'AmericanExpress':
++            return len(number) == 15 and number[:2] in ('34', '37')
++        else:
++            raise ValueError(f'Unknown issuer: {self.issuer!r}')
++
++
++def _luhn_check(number: str) -> bool:
++    total = 0
++    for i, digit in enumerate(reversed(number)):
++        d = int(digit)
++        if i % 2 == 1:
++            d *= 2
++            if d > 9:
++                d -= 9
++        total += d
++    return total % 10 == 0
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c89b7761cf747d524d33f7443de30a260b0..5b68c1e8772025d6c232498ad0e4e5721df8ed2a 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -2,6 +2,8 @@
+ 
+ ::: dirty_equals.FunctionCheck
+ 
++::: dirty_equals.IsCreditCard
++
+ ::: dirty_equals.IsInstance
+ 
+ ::: dirty_equals.IsJson
+diff --git a/tests/test_credit_card.py b/tests/test_credit_card.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c7f3acab5a546f75f87aeb2d39ce997eb7fa6ac8
+--- /dev/null
++++ b/tests/test_credit_card.py
+@@ -0,0 +1,59 @@
++import pytest
++
++from dirty_equals import IsCreditCard
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('4111111111111111', IsCreditCard),
++        ('4111111111111111', IsCreditCard()),
++        ('4111111111111111', IsCreditCard('Visa')),
++        ('4111 1111 1111 1111', IsCreditCard('Visa')),
++        ('4111-1111-1111-1111', IsCreditCard('Visa')),
++        (4111111111111111, IsCreditCard('Visa')),
++        ('5555555555554444', IsCreditCard),
++        ('5555555555554444', IsCreditCard('Mastercard')),
++        ('2223003122003222', IsCreditCard('Mastercard')),
++        ('378282246310005', IsCreditCard),
++        ('378282246310005', IsCreditCard('AmericanExpress')),
++        ('371449635398431', IsCreditCard('AmericanExpress')),
++        ('6011111111111117', IsCreditCard),
++    ],
++)
++def test_credit_card_valid(other, dirty):
++    assert other == dirty
++    assert not other != dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('4111111111111112', IsCreditCard),
++        ('4111111111111111', IsCreditCard('Mastercard')),
++        ('4111111111111111', IsCreditCard('AmericanExpress')),
++        ('5555555555554444', IsCreditCard('Visa')),
++        ('378282246310005', IsCreditCard('Visa')),
++        ('378282246310005', IsCreditCard('Mastercard')),
++        ('', IsCreditCard),
++        ('not a card', IsCreditCard),
++        ('411111111111111a', IsCreditCard),
++        (None, IsCreditCard),
++        (4111111111111111.0, IsCreditCard),
++        (True, IsCreditCard),
++        ('4111111111111111', IsCreditCard('visa')),
++    ],
++)
++def test_credit_card_invalid(other, dirty):
++    assert other != dirty
++    assert not other == dirty
++
++
++def test_credit_card_repr():
++    assert repr(IsCreditCard) == 'IsCreditCard'
++    assert repr(IsCreditCard()) == 'IsCreditCard(*)'
++    assert repr(IsCreditCard('Visa')) == "IsCreditCard('Visa')"
++    c = IsCreditCard('Visa')
++    assert '4111111111111111' == c
++    assert repr(c) == "'4111111111111111'"
++    assert c.value == '4111111111111111'

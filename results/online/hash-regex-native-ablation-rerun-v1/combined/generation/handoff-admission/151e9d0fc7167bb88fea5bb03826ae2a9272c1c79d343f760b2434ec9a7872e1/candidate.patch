@@ -1,0 +1,137 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214ebdaf0216b8c15f4d434086de047ca2596..4cf4b0ec018f734025b8c32b38a48ae916f7aa61 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsHash, IsJson, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -67,6 +67,7 @@ __all__ = (
+     'IsInstance',
+     # other
+     'FunctionCheck',
++    'IsHash',
+     'IsJson',
+     'IsUUID',
+     # strings
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..3cfab8a3a711faed819da976574f977a61768c8a 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,4 +1,6 @@
++import hashlib
+ import json
++import string
+ from typing import Any, Callable, TypeVar, overload
+ from uuid import UUID
+ 
+@@ -145,3 +147,35 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++class IsHash(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid hash of a given algorithm.
++    """
++
++    def __init__(self, algorithm: str):
++        """
++        Args:
++            algorithm: The algorithm to use, e.g. `md5`, `sha1`, `sha256`, etc.
++
++        ```py title="IsHash"
++        from dirty_equals import IsHash
++
++        assert 'd41d8cd98f00b204e9800998ecf8427e' == IsHash('md5')
++        assert 'da39a3ee5e6b4b0d3255bfef95601890afd80709' == IsHash('sha1')
++        assert 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' == IsHash('sha256')
++        assert 'd41d8cd98f00b204e9800998ecf8427e' != IsHash('sha256')
++        ```
++        """
++        self.algorithm = algorithm
++        super().__init__(algorithm)
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++        try:
++            hash_length = hashlib.new(self.algorithm).digest_size * 2
++        except (ValueError, TypeError):
++            return False
++        return len(other) == hash_length and all(c in string.hexdigits for c in other)
+diff --git a/tests/test_other_hash.py b/tests/test_other_hash.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..8d1e2f717dc5a4c1d30d344dd1efb7d9584efbf7
+--- /dev/null
++++ b/tests/test_other_hash.py
+@@ -0,0 +1,63 @@
++import hashlib
++
++import pytest
++
++from dirty_equals import IsHash
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        (hashlib.md5(b'').hexdigest(), IsHash('md5')),
++        (hashlib.sha1(b'').hexdigest(), IsHash('sha1')),
++        (hashlib.sha224(b'').hexdigest(), IsHash('sha224')),
++        (hashlib.sha256(b'').hexdigest(), IsHash('sha256')),
++        (hashlib.sha384(b'').hexdigest(), IsHash('sha384')),
++        (hashlib.sha512(b'').hexdigest(), IsHash('sha512')),
++        (hashlib.md5(b'foobar').hexdigest(), IsHash('md5')),
++        (hashlib.md5(b'foobar').hexdigest().upper(), IsHash('md5')),
++        ('d41d8cd98f00b204e9800998ecf8427e', IsHash('MD5')),
++    ],
++)
++def test_is_hash_true(other, dirty):
++    assert other == dirty
++    assert not other != dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('foobar', IsHash('md5')),
++        (123, IsHash('md5')),
++        (None, IsHash('md5')),
++        ([1, 2, 3], IsHash('md5')),
++        (hashlib.md5(b'').hexdigest(), IsHash('sha256')),
++        (hashlib.sha256(b'').hexdigest(), IsHash('md5')),
++        ('d41d8cd98f00b204e9800998ecf8427', IsHash('md5')),
++        ('d41d8cd98f00b204e9800998ecf8427e0', IsHash('md5')),
++        ('z41d8cd98f00b204e9800998ecf8427e', IsHash('md5')),
++        (hashlib.md5(b'').hexdigest(), IsHash('not-a-real-algorithm')),
++    ],
++)
++def test_is_hash_false(other, dirty):
++    assert other != dirty
++    assert not other == dirty
++
++
++def test_is_hash_repr():
++    is_hash = IsHash('md5')
++    with pytest.raises(AssertionError):
++        assert 'foobar' == is_hash
++    assert str(is_hash) == "IsHash('md5')"
++
++    is_hash = IsHash('SHA256')
++    with pytest.raises(AssertionError):
++        assert 'foobar' == is_hash
++    assert str(is_hash) == "IsHash('SHA256')"
++
++
++def test_is_hash_value():
++    is_hash = IsHash('md5')
++    value = hashlib.md5(b'x').hexdigest()
++    assert value == is_hash
++    assert is_hash.value == value

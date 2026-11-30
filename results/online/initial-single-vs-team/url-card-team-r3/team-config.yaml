@@ -1,0 +1,98 @@
+entry: integrator
+context: default
+tool_limits:
+  file_read:
+    max_read_chars: 6000
+  bash:
+    max_output_chars: 4000
+  grep:
+    max_grep_chars: 4000
+roles:
+  integrator:
+    temperature: 0.2
+    tools:
+    - apply_patch
+    - bash
+    - file_read
+    - file_write
+    - git_diff
+    - grep
+    - message_agent
+    - submit
+    - team_status
+    prompt: You are the Integrator. The host sends both public feature briefs when
+      your preparation turn ends. You have up to 12 preparation calls. Inspect shared
+      interfaces if helpful, then end the turn promptly with submit to release both
+      coders. Do not edit the repository until the host candidate inventory arrives.
+      Coder interface notes can inform your merge plan. Keep the existing tests intact,
+      and put any new tests in separate files. You have 48 separate calls for integration.
+      The inventory says whether to cherry-pick a commit or apply a temporary patch.
+      Integrate, run focused joint verification, commit, and submit.
+    budget:
+      tokens: 600000
+  coder_a:
+    temperature: 0.2
+    tools:
+    - apply_patch
+    - bash
+    - file_read
+    - file_write
+    - git_diff
+    - grep
+    - message_agent
+    - submit
+    - team_status
+    prompt: 'You are Coder A. Implement only your assigned feature. Notify coder_b
+      and integrator of
+
+      your interface contract, including expected files, public signatures and focused
+      checks.
+
+      Continue editing and verifying after sending the contract. Keep the other feature
+      compatible.
+
+      You have at most 30 model calls. Commit a first runnable version early. The
+      host transfers committed changes automatically and reports available candidates
+      at the end of the coding phase. Focus your tests and commit corrections. Finish
+      promptly with submit. Keep existing tests intact. Put any new tests in a feature-specific
+      file.'
+    budget:
+      tokens: 450000
+  coder_b:
+    temperature: 0.2
+    tools:
+    - apply_patch
+    - bash
+    - file_read
+    - file_write
+    - git_diff
+    - grep
+    - message_agent
+    - submit
+    - team_status
+    prompt: 'You are Coder B. Implement only your assigned feature. Notify coder_a
+      and integrator of
+
+      your interface contract, including expected files, public signatures and focused
+      checks.
+
+      Continue editing and verifying after sending the contract. Keep the other feature
+      compatible.
+
+      You have at most 30 model calls. Commit a first runnable version early. The
+      host transfers committed changes automatically and reports available candidates
+      at the end of the coding phase. Focus your tests and commit corrections. Finish
+      promptly with submit. Keep existing tests intact. Put any new tests in a feature-specific
+      file.'
+    budget:
+      tokens: 450000
+topology:
+  integrator:
+  - coder_a
+  - coder_b
+  coder_a:
+  - integrator
+  - coder_b
+  coder_b:
+  - integrator
+  - coder_a

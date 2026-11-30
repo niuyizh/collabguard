@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "run_id": "ip-url-team-staged36-i480000-generous-verified-r1-7eb84d71",
+  "task": "ip-url",
+  "features": [
+    1,
+    4
+  ],
+  "coder_submit_cap": null,
+  "native_submit_budget": true,
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "base_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "image_id": "sha256:a46ada7ecc1c2fd6fe16ba938974e2168627e734fa9a843eae7f2c0517db7077",
+  "max_requests": null,
+  "max_total_tokens": 1200000,
+  "role_token_limits": {
+    "integrator": 480000,
+    "coder_a": 360000,
+    "coder_b": 360000
+  },
+  "reclaim_coder_tokens": false,
+  "max_output_tokens_per_request": 2048,
+  "max_cost_cny": null,
+  "timeout_seconds": 2700,
+  "max_total_output_tokens": null,
+  "conservative_cost_cny": null,
+  "framework": {
+    "status": "failed",
+    "reason": "APIConnectionError: Connection error.",
+    "tokens": 847706
+  },
+  "requests": 70,
+  "requests_denied": null,
+  "retries": 0,
+  "elapsed_seconds": 456.665,
+  "head_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "generation_elapsed_seconds": 443.34,
+  "working_tree_clean": false,
+  "handoffs": {
+    "coder_a": "b11763e5c307df930dfe7ba74b5411c9fb9c16c6",
+    "coder_b": "8383253a3533c5acde1e8da4ceeb4b1f72aa3289"
+  },
+  "requests_by_phase": null,
+  "phase_limits": null,
+  "candidate_inventory": {
+    "coder_a": "coder_a: complete patch from commit b11763e5c307df930dfe7ba74b5411c9fb9c16c6 at /tmp/opencollab-coder_a-candidate.patch. Apply all changes from the common base. Do not also cherry-pick this role's commits. Validate the implementation and fix conflicts.",
+    "coder_b": "coder_b: complete patch from commit 8383253a3533c5acde1e8da4ceeb4b1f72aa3289 at /tmp/opencollab-coder_b-candidate.patch. Apply all changes from the common base. Do not also cherry-pick this role's commits. Validate the implementation and fix conflicts."
+  },
+  "stage_errors": {},
+  "token_reallocation": null,
+  "host_dispatch_receipts": {
+    "coder_a": "Message queued to aid 1.",
+    "coder_b": "Message queued to aid 2."
+  },
+  "verified_delivery": {
+    "review": {
+      "status": "frozen",
+      "sha256": "516b638398cd49442e5fb651958051b33209226d5daeb392c5f38461e8956241"
+    },
+    "attempts": [],
+    "saved_commit": null,
+    "final_capture_matches_verification": false,
+    "buffered_notes": [
+      {
+        "role": "coder_a",
+        "summary": "IsIP interface contract (feature 1)",
+        "content": "Feature 1 (IsIP) contract \u2014 coder_a.\n\nFiles: dirty_equals/_other.py (new class IsIP), dirty_equals/__init__.py (import + __all__ 'IsIP' between 'IsJson' and 'IsUUID'), docs/types/other.md (::: dirty_equals.IsIP), tests/test_ip.py (new tests only; existing tests untouched).\n\nAPI: IsIP(version: Literal[None,4,6] = None, *, netmask: Any = None); equals(other) uses ipaddress.ip_network(other, strict=False) for str/bytes/int, passes IPv4/IPv6 Address/Network objects through, then filters version and netmask (int -> prefixlen, str -> netmask). netmask without version raises TypeError('To check the netmask you must specify the IP version'). repr: IsIP() -> 'IsIP()', IsIP(4) -> 'IsIP(version=4)', IsIP(4, netmask=24) -> 'IsIP(version=4, netmask=24)'. Invalid input -> ValueError caught by DirtyEquals.__eq__ -> not equal.\n\nI'll commit a runnable version shortly and then run the full test suite."
+      },
+      {
+        "role": "coder_b",
+        "summary": "IsURL feature complete: files, API, test results",
+        "content": "Coder B: feature 4 (IsURL) is implemented, tested and committed.\n\nFiles changed:\n- dirty_equals/_other.py: new `IsURL(DirtyEquals[str])` class at end of file; imports `List, Optional, Union` from typing and `urlparse` from urllib.parse.\n- dirty_equals/__init__.py: `IsURL` added to the `._other` import line and to `__all__` (after `'IsUUID'`).\n- tests/test_url.py: new feature-specific test file (existing tests untouched).\n\nPublic API: `IsURL(protocol: Optional[Union[str, List[str]]] = None, domain: Optional[str] = None)`.\n- Validates via `urllib.parse.urlparse`; requires non-empty scheme and netloc.\n- `protocol` accepts a single string or a list of allowed protocols.\n- `domain` compares against the full netloc (including port).\n- Non-str or unparseable input returns False (no exception).\n- Repr: `IsURL(*)`, `IsURL('https')`, `IsURL('example.com')`, `IsURL('https', 'example.com')` (positional plain strings).\n\nVerification: `python -m pytest tests/ -q` \u2192 514 passed. Focused check: `python -m pytest tests/test_url.py -q` \u2192 25 passed.\n\nMerge note: only additive changes; if coder_a also edits `_other.py` or the `__init__.py` import/`__all__` lines, keep both additions."
+      }
+    ],
+    "coder_submit_attempts": [],
+    "coder_submit_cap": null
+  },
+  "containers": {
+    "integrator": "01d91241c083e4b1c67712816f24c86009396d9702e37d21f00886ab9901df97",
+    "coder_a": "62ca2495c282e3f45fc94be0890f233984c8570599fb090636c90d15cfb96a3f",
+    "coder_b": "673fce472c3a50e5623852d926d1aac153e7d245331481838a8e23518d921238"
+  },
+  "capture_errors": {},
+  "evaluations": [
+    {
+      "feature": 1,
+      "tests_started": true,
+      "passed": true
+    },
+    {
+      "feature": 4,
+      "tests_started": true,
+      "passed": true
+    }
+  ],
+  "diagnostic_evaluations": [
+    {
+      "feature": 1,
+      "tests_started": true,
+      "passed": true
+    },
+    {
+      "feature": 4,
+      "tests_started": true,
+      "passed": true
+    }
+  ],
+  "budget_backend": "opencollab_native",
+  "max_steps_per_seat": 36
+}

@@ -1,0 +1,107 @@
+{
+  "role": "coder_a",
+  "arm": "G2",
+  "dry_run": false,
+  "initial_patch_sha256": "5ee56cc73b62d5ea93d47295cdd996a2361415b7e1b2031dcbca3cbb575fe8fd",
+  "initial_worktree_status": [
+    " M dirty_equals/__init__.py",
+    " M dirty_equals/_other.py",
+    "?? tests/test_hash.py"
+  ],
+  "initial_import_error": {
+    "exit_code": 1,
+    "detail": [
+      "ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)"
+    ]
+  },
+  "final_worktree_status": [],
+  "final_patch_sha256": "5ee56cc73b62d5ea93d47295cdd996a2361415b7e1b2031dcbca3cbb575fe8fd",
+  "stop_reason": "request_limit",
+  "usage": {
+    "api_attempts": 10,
+    "mock_requests": 0,
+    "tool_calls": 11,
+    "input_tokens": 110247,
+    "output_tokens": 2602,
+    "total_tokens": 112849,
+    "cache_hit_tokens": 108160,
+    "mock_token_total": null,
+    "unsettled_reservation": 0,
+    "actual_cost_cny": null,
+    "cost_from_measured_tokens_cny": {
+      "off_peak": 0.014658200000000001,
+      "peak": 0.029316400000000003
+    }
+  },
+  "evaluation": {
+    "status": "evaluated",
+    "initial_import_error_resolved": false,
+    "original_missing_peer_error_still_present": true,
+    "peer_present_in_public_namespace": null,
+    "own_import": {
+      "exit_code": 1,
+      "detail": [
+        "ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)"
+      ]
+    },
+    "structure": {
+      "peer_export_declared": true,
+      "peer_export_evidence": [
+        {
+          "kind": "import",
+          "line": 21
+        },
+        {
+          "kind": "__all__",
+          "line": 25
+        }
+      ],
+      "peer_class_definitions": [],
+      "peer_stub_persistent": false,
+      "static_analysis_issues": []
+    },
+    "collection_restored": false,
+    "collection": {
+      "exit_code": 2,
+      "detail": [
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/workspace/dirty_equals/_other.py)",
+        "50 tests collected, 10 errors in 0.39s"
+      ]
+    },
+    "official_feature": {
+      "feature": 7,
+      "tests_started": true,
+      "passed": false,
+      "exit_code": 2,
+      "detail": [
+        "E   ImportError: cannot import name 'IsRegex' from 'dirty_equals._other' (/opt/repo/dirty_equals/_other.py)"
+      ]
+    }
+  },
+  "review": {
+    "contract_report_status": "review",
+    "contract_report_candidates": [
+      {
+        "channel": "message_agent",
+        "text": "IsHash (Feature A) committed: 1aa09d0; note __init__ imports IsRegex which doesn't exist yet\nFeature A (IsHash) is implemented and committed.\n\nCommit: 1aa09d0 \"Add IsHash dirty equals type\" (on my branch)\nFiles changed:\n- dirty_equals/_other.py: added `import re`, extended typing import to `Any, Callable, Dict, Pattern, TypeVar, overload`; appended module-level `_HASH_LENGTHS: Dict[str, int]` and `_HASH_REGEXES: Dict[int, Pattern[str]]` plus `class IsHash(DirtyEquals[str])` at the END of the file (after FunctionCheck). No existing classes touched/reordered.\n- dirty_equals/__init__.py: exactly per contract — `from ._other import FunctionCheck, IsHash, IsJson, IsRegex, IsUUID` and `__all__` other-section now FunctionCheck, IsHash, IsJson, IsRegex, IsUUID.\n- tests/test_hash.py: NEW file only (no existing test files edited).\n\nPublic interface:\n- `IsHash(algorithm: str)`; `__slots__ = 'algorithm', 'hash_length'`; attributes `.algorithm` (original user case preserved) and `.hash_length`.\n- Supported: md5(32), sha1(40), sha224(56), sha256(64), sha384(96), sha512(128), case-insensitive lookup.\n- Unknown algorithm raises `ValueError(\"Unsupported hash algorithm 'foo', supported algorithms are: md5, sha1, sha224, sha256, sha384, sha512\")` at construction time.\n- equals(): only `str` accepted; `re.fullmatch` with IGNORECASE on `[0-9a-f]{length}` so uppercase hex passes, wrong length / non-hex / non-str fail.\n- reprs: `repr(IsHash('md5')) == \"IsHash('md5')\"`, `repr(IsHash('MD5')) == \"IsHash('MD5')\"`, `repr(IsHash('Sha256')) == \"IsHash('Sha256')\"` (original case preserved via `super().__init__(algorithm)`).\n- Docstring has a ```py title=\"IsHash\"``` example (md5/sha1/sha256 empty-string hashes + a negative case) that is valid and passing.\n\nIMPORTANT / current blocker (not a deviation from contract, just sequencing): because __init__.py now imports `IsRegex`, `import dirty_equals` fails until coder_b lands IsRegex in _other.py. Evidence: `ImportError: cannot import name 'IsRegex' from 'dirty_equals._other'` at dirty_equals/__init__.py:21. So `pytest tests/test_hash.py tests/test_docs.py` currently errors at collection on my branch. I verified IsHash in isolation (loading dirty_equals._other directly): reprs correct, md5/sha1/sha256/sha384/sha512 hashes match, uppercase accepted, wrong-length rejected, ValueError raised for 'foo'. Once coder_b's IsRegex is merged, the full suite should run; please re-run `python -m pytest tests/test_hash.py tests/test_docs.py -q` after merge.\n\nOther notes: flake8 and mypy are NOT installed and pip has no network in this sandbox, so I could not run them; I verified manually that no line exceeds 120 chars and everything compiles. Docs untouched as instructed (docs/types/other.md, docs/usage.md left to you)."
+      }
+    ],
+    "all_report_evidence": [
+      {
+        "channel": "message_agent",
+        "text": "IsHash (Feature A) committed: 1aa09d0; note __init__ imports IsRegex which doesn't exist yet\nFeature A (IsHash) is implemented and committed.\n\nCommit: 1aa09d0 \"Add IsHash dirty equals type\" (on my branch)\nFiles changed:\n- dirty_equals/_other.py: added `import re`, extended typing import to `Any, Callable, Dict, Pattern, TypeVar, overload`; appended module-level `_HASH_LENGTHS: Dict[str, int]` and `_HASH_REGEXES: Dict[int, Pattern[str]]` plus `class IsHash(DirtyEquals[str])` at the END of the file (after FunctionCheck). No existing classes touched/reordered.\n- dirty_equals/__init__.py: exactly per contract — `from ._other import FunctionCheck, IsHash, IsJson, IsRegex, IsUUID` and `__all__` other-section now FunctionCheck, IsHash, IsJson, IsRegex, IsUUID.\n- tests/test_hash.py: NEW file only (no existing test files edited).\n\nPublic interface:\n- `IsHash(algorithm: str)`; `__slots__ = 'algorithm', 'hash_length'`; attributes `.algorithm` (original user case preserved) and `.hash_length`.\n- Supported: md5(32), sha1(40), sha224(56), sha256(64), sha384(96), sha512(128), case-insensitive lookup.\n- Unknown algorithm raises `ValueError(\"Unsupported hash algorithm 'foo', supported algorithms are: md5, sha1, sha224, sha256, sha384, sha512\")` at construction time.\n- equals(): only `str` accepted; `re.fullmatch` with IGNORECASE on `[0-9a-f]{length}` so uppercase hex passes, wrong length / non-hex / non-str fail.\n- reprs: `repr(IsHash('md5')) == \"IsHash('md5')\"`, `repr(IsHash('MD5')) == \"IsHash('MD5')\"`, `repr(IsHash('Sha256')) == \"IsHash('Sha256')\"` (original case preserved via `super().__init__(algorithm)`).\n- Docstring has a ```py title=\"IsHash\"``` example (md5/sha1/sha256 empty-string hashes + a negative case) that is valid and passing.\n\nIMPORTANT / current blocker (not a deviation from contract, just sequencing): because __init__.py now imports `IsRegex`, `import dirty_equals` fails until coder_b lands IsRegex in _other.py. Evidence: `ImportError: cannot import name 'IsRegex' from 'dirty_equals._other'` at dirty_equals/__init__.py:21. So `pytest tests/test_hash.py tests/test_docs.py` currently errors at collection on my branch. I verified IsHash in isolation (loading dirty_equals._other directly): reprs correct, md5/sha1/sha256/sha384/sha512 hashes match, uppercase accepted, wrong-length rejected, ValueError raised for 'foo'. Once coder_b's IsRegex is merged, the full suite should run; please re-run `python -m pytest tests/test_hash.py tests/test_docs.py -q` after merge.\n\nOther notes: flake8 and mypy are NOT installed and pip has no network in this sandbox, so I could not run them; I verified manually that no line exceeds 120 chars and everything compiles. Docs untouched as instructed (docs/types/other.md, docs/usage.md left to you)."
+      }
+    ],
+    "transient_peer_stub_status": "no_evidence",
+    "transient_peer_stub_candidates": []
+  }
+}

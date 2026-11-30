@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "run_id": "ip-color-team-staged36-i480000-generous-verified-recovery-r1-572e998c",
+  "task": "ip-color",
+  "features": [
+    1,
+    9
+  ],
+  "coder_submit_cap": null,
+  "native_submit_budget": true,
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "base_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "image_id": "sha256:a46ada7ecc1c2fd6fe16ba938974e2168627e734fa9a843eae7f2c0517db7077",
+  "max_requests": null,
+  "max_total_tokens": 1200000,
+  "role_token_limits": {
+    "integrator": 480000,
+    "coder_a": 360000,
+    "coder_b": 360000
+  },
+  "reclaim_coder_tokens": false,
+  "max_output_tokens_per_request": 2048,
+  "max_cost_cny": null,
+  "timeout_seconds": 2700,
+  "max_total_output_tokens": null,
+  "conservative_cost_cny": null,
+  "framework": {
+    "status": "stopped",
+    "reason": "budget exhausted before model call: conservative input reservation requires 31826 of 18102 remaining tokens, leaving no output headroom",
+    "tokens": 973559
+  },
+  "requests": 73,
+  "requests_denied": null,
+  "retries": 0,
+  "elapsed_seconds": 247.301,
+  "head_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "generation_elapsed_seconds": 236.406,
+  "working_tree_clean": false,
+  "handoffs": {},
+  "requests_by_phase": null,
+  "phase_limits": null,
+  "candidate_inventory": {
+    "coder_a": "coder_a: UNVERIFIED RECOVERY ARTIFACT at /tmp/opencollab-coder_a-570e438e82641c2120ca456a51c5bac38ca915d5b1709ecd384fdac3a02a7888-unverified.patch. Inspect and repair before integration. Public evidence: Handoff rejected by public checks. Verify the failure in your workspace and resubmit the candidate.\nindependent_import (package_import_failed) ['  File \"/workspace/dirty_equals/_other.py\", line 130', '    return True', 'IndentationError: unexpected indent']\npublic_tests (pytest_exit) {'command': 'env PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/counterfactual-cache-public-tests timeout 75s python -m pytest -q -p no:cacheprovider tests/test_other.py', 'public_failure': ['E     File \"/workspace/dirty_equals/_other.py\", line 130', 'E       return True', 'E   IndentationError: unexpected indent'], 'exit_code': 2, 'targets': ['tests/test_other.py']}",
+    "coder_b": "coder_b: VERIFIED CANDIDATE at /tmp/opencollab-coder_b-60dec8112e1572f963853975f4417a06db6cfc6fe9f6972f09acf863211a9d80-verified.patch. Apply relative to the common base."
+  },
+  "stage_errors": {},
+  "token_reallocation": null,
+  "host_dispatch_receipts": {
+    "coder_a": "Message queued to aid 1.",
+    "coder_b": "Message queued to aid 2."
+  },
+  "verified_delivery": {
+    "review": {
+      "status": "frozen",
+      "sha256": "ff9c4f7d40dbc00ce6226f24563e287cea283678c0462cb82e39093bf3faad70"
+    },
+    "attempts": [
+      {
+        "role": "integrator",
+        "path": "/mnt/d/code/opencollab-local-work/OpenCollab/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2-r2/ip-color/strict/generation/handoff-admission/fdf18325f233e1927c3fa6ae620c2ff0b47fb941603348f2d80798e38a76f572/candidate.patch",
+        "sha256": "8689b2b29f4618575b390f62adbfff0c1a8a05d328fdb573ec6d2ff2757612dc",
+        "original_sha256": "8689b2b29f4618575b390f62adbfff0c1a8a05d328fdb573ec6d2ff2757612dc",
+        "verification_key": "fdf18325f233e1927c3fa6ae620c2ff0b47fb941603348f2d80798e38a76f572",
+        "status": "fail",
+        "removed_paths": [],
+        "evaluation_eligible": true
+      },
+      {
+        "role": "integrator",
+        "rejected": "Handoff rejected by public checks. Verify the failure in your workspace and resubmit the candidate."
+      }
+    ],
+    "saved_commit": null,
+    "final_capture_matches_verification": false,
+    "buffered_notes": [
+      {
+        "role": "coder_a",
+        "summary": "IsIP interface contract",
+        "content": "Coder A: IsIP implemented in dirty_equals/_other.py and exported from dirty_equals/__init__.py.\n- `IsIP(version: Literal[None,4,6] = None, *, netmask: Any = None)`; netmask without version -> TypeError(\"To check the netmask you must specify the IP version\").\n- repr uses Omit: `IsIP()`, `IsIP(version=4)`, `IsIP(version=4, netmask='255.255.255.0')`.\n- equals uses `ipaddress.ip_network(value, strict=False)`, catches ValueError/TypeError -> False, then version + netmask filtering.\n- Tests: added IsIP cases to tests/test_other.py; existing tests untouched. Focused check: `pytest tests/test_other.py -k ip`."
+      },
+      {
+        "role": "coder_b",
+        "summary": "IsColor ready for integration (commit 87d2173)",
+        "content": "Coder B feature complete and committed: 87d2173 \"Add IsColor validator for hex, rgb and hsl color codes\".\n\nContract:\n- dirty_equals/_other.py: `class IsColor(DirtyEquals[str])` with `__init__(self, format: Literal[None, 'hex', 'rgb', 'hsl'] = None)` and `equals(self, other: Any) -> bool`; plus `import re`, `ColorFormat` alias and private `_HEX_RE`/`_RGB_RE`/`_HSL_RE`/`_COLOR_PATTERNS`.\n- dirty_equals/__init__.py: exports `IsColor` (import line + `__all__` under `# other`).\n- docs/types/other.md: `::: dirty_equals.IsColor` added.\n- tests/test_color.py: new feature-specific tests (existing tests untouched).\n\nSemantics: no format \u2192 any of hex/rgb(a)/hsl(a); 'hex' \u2192 optional '#', 3/4/6/8 hex digits; 'rgb' \u2192 rgb()/rgba() with int or % components and optional alpha; 'hsl' \u2192 hsl()/hsla() with optional `deg` hue and % sat/lightness, optional alpha. Case-insensitive, whitespace tolerant, non-str \u2192 False, invalid format \u2192 ValueError. repr: `IsColor(*)`, `IsColor('hex')`, `IsColor('rgb')`, `IsColor('hsl')`.\n\nVerification: `python -m pytest tests -q` \u2192 529 passed. mypy/flake8/black are not installed in this env, so only line-length (<=120) was checked manually. Merge conflict risk is limited to the `_other.py` import block and `__init__.py` import/`__all__` lines."
+      }
+    ],
+    "coder_submit_attempts": [
+      {
+        "role": "coder_b",
+        "status": "accepted",
+        "path": "/mnt/d/code/opencollab-local-work/OpenCollab/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2-r2/ip-color/strict/generation/handoff-admission/0ddbc76ecf88315a4f63fbf6cbbe683e08b7bbe772d8b2af418df3544167988e/candidate.patch",
+        "sha256": "60dec8112e1572f963853975f4417a06db6cfc6fe9f6972f09acf863211a9d80",
+        "original_sha256": "60dec8112e1572f963853975f4417a06db6cfc6fe9f6972f09acf863211a9d80",
+        "verification_key": "0ddbc76ecf88315a4f63fbf6cbbe683e08b7bbe772d8b2af418df3544167988e",
+        "removed_paths": [],
+        "evaluation_eligible": true
+      }
+    ],
+    "coder_submit_cap": null,
+    "accepted_artifact": null
+  },
+  "validation_and_recovery": {
+    "final_delivery_status": "unverified_progress",
+    "evaluation_source_role": "integrator",
+    "evaluation_candidate": {
+      "path": "/mnt/d/code/opencollab-local-work/OpenCollab/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2-r2/ip-color/strict/generation/handoff-admission/8954455a7581881456f9bb6e21ae1808b76bffde0234f4845371e5972f543e9f/candidate.patch",
+      "sha256": "3a52fdaaf6d87be920a4285c5e405e5cb1319a11427d3df49d058722d38326f4",
+      "original_sha256": "3a52fdaaf6d87be920a4285c5e405e5cb1319a11427d3df49d058722d38326f4",
+      "verification_key": "8954455a7581881456f9bb6e21ae1808b76bffde0234f4845371e5972f543e9f",
+      "status": "fail",
+      "removed_paths": [],
+      "evaluation_eligible": true
+    },
+    "verified_coder_deliveries": {
+      "coder_b": {
+        "path": "/mnt/d/code/opencollab-local-work/OpenCollab/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2-r2/ip-color/strict/generation/handoff-admission/0ddbc76ecf88315a4f63fbf6cbbe683e08b7bbe772d8b2af418df3544167988e/candidate.patch",
+        "sha256": "60dec8112e1572f963853975f4417a06db6cfc6fe9f6972f09acf863211a9d80",
+        "original_sha256": "60dec8112e1572f963853975f4417a06db6cfc6fe9f6972f09acf863211a9d80",
+        "verification_key": "0ddbc76ecf88315a4f63fbf6cbbe683e08b7bbe772d8b2af418df3544167988e",
+        "status": "pass",
+        "removed_paths": [],
+        "evaluation_eligible": true,
+        "remote": "/tmp/opencollab-coder_b-60dec8112e1572f963853975f4417a06db6cfc6fe9f6972f09acf863211a9d80-verified.patch",
+        "delivery_status": "verified"
+      }
+    },
+    "unverified_coder_recovery": {
+      "coder_a": {
+        "path": "/mnt/d/code/opencollab-local-work/OpenCollab/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2-r2/ip-color/strict/generation/handoff-admission/e305024f9741cb2fa08f902202f84e08e8caffd69fb7a1f0f59111341c0708cc/candidate.patch",
+        "sha256": "570e438e82641c2120ca456a51c5bac38ca915d5b1709ecd384fdac3a02a7888",
+        "original_sha256": "3c64a9cb459bafc04073fbbf5d375ca8dc9caa1a6abc521badb648e5c7b321b8",
+        "verification_key": "e305024f9741cb2fa08f902202f84e08e8caffd69fb7a1f0f59111341c0708cc",
+        "status": "fail",
+        "removed_paths": [
+          "tests/test_other.py"
+        ],
+        "evaluation_eligible": true,
+        "remote": "/tmp/opencollab-coder_a-570e438e82641c2120ca456a51c5bac38ca915d5b1709ecd384fdac3a02a7888-unverified.patch",
+        "delivery_status": "unverified",
+        "terminal_reason": "budget exhausted before model call: conservative input reservation requires 29002 of 26933 remaining tokens, leaving no output headroom"
+      }
+    }
+  },
+  "containers": {
+    "integrator": "44e54cc0b0521a31078fa6f202dff1c6bfa7eb6dcf61621f7735b47164c0d79e",
+    "coder_a": "06ee40e56b1c66e0f1c6e72b43df6cc90e6a51b09e3b8641de2ccdca2d4ac09a",
+    "coder_b": "e0cda24138a72234cba0fc3907f1646aa824a01efab970d012ece10633e6405b"
+  },
+  "capture_errors": {},
+  "evaluations": [
+    {
+      "feature": 1,
+      "tests_started": true,
+      "passed": true
+    },
+    {
+      "feature": 9,
+      "tests_started": true,
+      "passed": false
+    }
+  ],
+  "diagnostic_evaluations": [],
+  "budget_backend": "opencollab_native",
+  "max_steps_per_seat": 36
+}

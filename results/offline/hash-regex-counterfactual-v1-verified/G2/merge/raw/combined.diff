@@ -1,0 +1,133 @@
+diff --cc dirty_equals/__init__.py
+index 4cf4b0e,22050fd..0000000
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@@ -18,7 -18,7 +18,11 @@@ from ._numeric import 
+      IsPositiveFloat,
+      IsPositiveInt,
+  )
+++<<<<<<< HEAD
+ +from ._other import FunctionCheck, IsHash, IsJson, IsUUID
+++=======
++ from ._other import FunctionCheck, IsJson, IsRegex, IsUUID
+++>>>>>>> coder_b
+  from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+  from ._strings import IsAnyStr, IsBytes, IsStr
+  
+@@@ -67,8 -67,8 +71,9 @@@ __all__ = 
+      'IsInstance',
+      # other
+      'FunctionCheck',
+ +    'IsHash',
+      'IsJson',
++     'IsRegex',
+      'IsUUID',
+      # strings
+      'IsStr',
+diff --cc dirty_equals/_other.py
+index 88c7d0c,ecf8588..0000000
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@@ -1,6 -1,6 +1,10 @@@
+  import json
+  import re
+++<<<<<<< HEAD
+ +from typing import Any, Callable, Dict, Pattern, TypeVar, overload
+++=======
++ from typing import Any, Callable, TypeVar, overload
+++>>>>>>> coder_b
+  from uuid import UUID
+  
+  from ._base import DirtyEquals
+@@@ -148,53 -148,38 +152,90 @@@ class FunctionCheck(DirtyEquals[Any])
+          return self.func(other)
+  
+  
+++<<<<<<< HEAD
+ +_HASH_LENGTHS: Dict[str, int] = {
+ +    'md5': 32,
+ +    'sha1': 40,
+ +    'sha224': 56,
+ +    'sha256': 64,
+ +    'sha384': 96,
+ +    'sha512': 128,
+ +}
+ +_HASH_REGEXES: Dict[int, Pattern[str]] = {
+ +    length: re.compile(f'[0-9a-f]{{{length}}}', re.IGNORECASE) for length in set(_HASH_LENGTHS.values())
+ +}
+ +
+ +
+ +class IsHash(DirtyEquals[str]):
+ +    """
+ +    A class that checks if a value is a valid hash of a given algorithm.
+ +    """
+ +
+ +    __slots__ = 'algorithm', 'hash_length'
+ +
+ +    def __init__(self, algorithm: str):
+ +        """
+ +        Args:
+ +            algorithm: The hash algorithm to check, one of `md5`, `sha1`, `sha224`, `sha256`, `sha384`, `sha512`.
+ +
+ +        ```py title="IsHash"
+ +        from dirty_equals import IsHash
+ +
+ +        assert 'd41d8cd98f00b204e9800998ecf8427e' == IsHash('md5')
+ +        assert 'da39a3ee5e6b4b0d3255bfef95601890afd80709' == IsHash('sha1')
+ +        assert 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' == IsHash('sha256')
+ +        assert 'not a hash' != IsHash('md5')
+ +        ```
+ +        """
+ +        algorithm_lower = algorithm.lower()
+ +        try:
+ +            hash_length = _HASH_LENGTHS[algorithm_lower]
+ +        except KeyError:
+ +            raise ValueError(
+ +                f'Unsupported hash algorithm {algorithm!r}, supported algorithms are: '
+ +                f'{", ".join(sorted(_HASH_LENGTHS))}'
+ +            ) from None
+ +        self.algorithm = algorithm
+ +        self.hash_length = hash_length
+ +        super().__init__(algorithm)
+++=======
++ class IsRegex(DirtyEquals[str]):
++     """
++     A class that checks if a value is a string which matches a regular expression.
++ 
++     `re.match` is used, so the pattern only needs to match the start of the string, use `$` (or `\\Z`)
++     at the end of the pattern if you want to require the whole string to match.
++     """
++ 
++     def __init__(self, pattern: str, flags: int = 0):
++         """
++         Args:
++             pattern: The regular expression to match against, as a string.
++             flags: Optional flags to pass to `re.compile`, e.g. `re.IGNORECASE`.
++ 
++         ```py title="IsRegex"
++         import re
++         from dirty_equals import IsRegex
++ 
++         assert 'foobar' == IsRegex('foo')
++         assert 'foobar' != IsRegex('bar')
++         assert '123' == IsRegex(r'^\d+$')
++         assert '123a' != IsRegex(r'^\d+$')
++         assert 'FOOBAR' == IsRegex('^[a-z]+$', re.IGNORECASE)
++         assert 123 != IsRegex(r'^\d+$')
++         ```
++         """
++         self.pattern = pattern
++         self.flags = flags
++         self._compiled = re.compile(pattern, flags)
++         super().__init__(pattern, plain_repr(repr(re.RegexFlag(flags))) if flags else Omit)
+++>>>>>>> coder_b
+  
+      def equals(self, other: Any) -> bool:
+          if not isinstance(other, str):
+              return False
+ -        return bool(self._compiled.match(other))
+++<<<<<<< HEAD
+ +        return bool(_HASH_REGEXES[self.hash_length].fullmatch(other))
+++=======
+++        return bool(self._compiled.match(other))
+++>>>>>>> coder_b

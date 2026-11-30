@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "experiment": "docker-deepseek-v1-phone-card-single-r2",
+  "task": "phone-card",
+  "features": [
+    5,
+    6
+  ],
+  "run_id": "phone-card-single-r2-79579e1b",
+  "model": "deepseek-flash",
+  "thinking": {
+    "type": "disabled"
+  },
+  "image": "opencollab-cooperbench-dirty-equals-task43:py311",
+  "image_id": "sha256:a46ada7ecc1c2fd6fe16ba938974e2168627e734fa9a843eae7f2c0517db7077",
+  "base_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "limits": {
+    "max_steps_or_requests": 120,
+    "max_total_tokens": 1500000,
+    "max_output_tokens_per_request": 8192,
+    "max_cost_cny": 4.0,
+    "timeout_seconds": 2700,
+    "retries": 0
+  },
+  "elapsed_seconds": 55.023,
+  "generation_elapsed_seconds": 51.186,
+  "framework": {
+    "status": "completed",
+    "reason": null,
+    "tokens": 179501,
+    "metrics": {
+      "run_id": "phone-card-single-r2-79579e1b",
+      "steps": 17,
+      "outcome": "completed",
+      "phase": "done",
+      "terminal_reason": "completed",
+      "markup_recovered": 0,
+      "session_quiesced": true,
+      "environment_owned": false,
+      "environment_cleanup_quiesced": null,
+      "environment_quiesced": null,
+      "cleanup_quiesced": null,
+      "execution_quiesced": null,
+      "agent_profile": "single2",
+      "agent_tool_names": [
+        "bash",
+        "file_read",
+        "file_write",
+        "apply_patch",
+        "grep",
+        "git_diff",
+        "submit"
+      ]
+    }
+  },
+  "run_error": null,
+  "delivery": {
+    "schema_version": 1,
+    "run_id": "phone-card-single-r2-79579e1b",
+    "agent_id": "single",
+    "feature_id": "phone-card",
+    "workspace_id": "7f242eb0086cfce44360758a",
+    "container_id_sha256": "7f242eb0086cfce44360758aa8009e6fe102982e20933041ebbbd194f425f44f",
+    "artifact_id": "d217904f6c5a19005818960dec861f20fa4e40ea5d4a752162ebf2585493279d",
+    "base_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+    "head_commit": "04272b97c59be5ee1bacd064df5deba30f60ff06",
+    "changed_files": [
+      "dirty_equals/__init__.py",
+      "dirty_equals/_other.py",
+      "docs/types/other.md",
+      "tests/test_credit_card.py",
+      "tests/test_phone_number.py"
+    ],
+    "verification": {
+      "command": "python -m pytest -q",
+      "result": "passed",
+      "exit_code": 0,
+      "stdout_sha256": "807cf00cfd2ebfe7412389b56fb6e3c240d93f0097ace7d6c79fc240c1cdf56e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "remaining_issues": [],
+    "artifact_path": "<OPENCOLLAB_ROOT>/projects/qwen_cooperbench_lab/results/docker-deepseek-campaign-v1/phone-card-single-r2/generation/deliveries/phone-card-single-r2-79579e1b/single/d217904f6c5a19005818960dec861f20fa4e40ea5d4a752162ebf2585493279d"
+  },
+  "delivery_failure": null,
+  "raw_candidate_patch_sha256": "f8e5dc8137a2b4841e40d1cd51d3f826417505360d4180e5deb9805642a99682",
+  "candidate_capture_error": null,
+  "evaluation_source": "delivery",
+  "evaluations": [
+    {
+      "feature": 5,
+      "tests_started": true,
+      "passed": false,
+      "exit_code": 1,
+      "stdout": "HEAD is now at 593bccc Make IsNow relative to current moment of time (#40)\nCooperBench: official feature tests started\n......................................FFFF..FF.....................F.... [ 94%]\n..F.                                                                     [100%]\n=================================== FAILURES ===================================\n________________ test_is_phone_number_true[555-123-4567-dirty3] ________________\n\nphone_number = '555-123-4567', dirty = IsPhoneNumber(*)\n\n    @pytest.mark.parametrize(\n        'phone_number,dirty',\n        [\n            # Generic phone number validation (no country specified)\n            ('+1-555-123-4567', IsPhoneNumber()),\n            ('+1 555 123 4567', IsPhoneNumber()),\n            ('+15551234567', IsPhoneNumber()),\n            ('555-123-4567', IsPhoneNumber()),\n            ('(555) 123-4567', IsPhoneNumber()),\n            ('555.123.4567', IsPhoneNumber()),\n            ('5551234567', IsPhoneNumber()),\n            ('+44 20 7946 0958', IsPhoneNumber()),\n            ('+33 1 42 86 83 26', IsPhoneNumber()),\n            ('1234567', IsPhoneNumber()),  # Minimum 7 digits\n            ('123456789012345', IsPhoneNumber()),  # Maximum 15 digits\n            # US specific validation\n            ('555-123-4567', IsPhoneNumber('US')),\n            ('(555) 123-4567', IsPhoneNumber('US')),\n            ('555.123.4567', IsPhoneNumber('US')),\n            ('5551234567', IsPhoneNumber('US')),\n            ('+1-555-123-4567', IsPhoneNumber('US')),\n            ('+15551234567', IsPhoneNumber('US')),\n            # GB specific validation\n            ('+44 20 7946 0958', IsPhoneNumber('GB')),\n            ('020 7946 0958', IsPhoneNumber('GB')),\n            ('+442079460958', IsPhoneNumber('GB')),\n            ('02079460958', IsPhoneNumber('GB')),\n            # Case insensitive country codes\n            ('555-123-4567', IsPhoneNumber('us')),\n            ('+44 20 7946 0958', IsPhoneNumber('gb')),\n        ],\n    )\n    def test_is_phone_number_true(phone_number, dirty):\n>       assert phone_number == dirty\nE       AssertionError: assert '555-123-4567' == IsPhoneNumber(*)\n\ntests/test_other.py:167: AssertionError\n_______________ test_is_phone_number_true[(555) 123-4567-dirty4] _______________\n\nphone_number = '(555) 123-4567', dirty = IsPhoneNumber(*)\n\n    @pytest.mark.parametrize(\n        'phone_number,dirty',\n        [\n            # Generic phone number validation (no country specified)\n            ('+1-555-123-4567', IsPhoneNumber()),\n            ('+1 555 123 4567', IsPhoneNumber()),\n            ('+15551234567', IsPhoneNumber()),\n            ('555-123-4567', IsPhoneNumber()),\n            ('(555) 123-4567', IsPhoneNumber()),\n            ('555.123.4567', IsPhoneNumber()),\n            ('5551234567', IsPhoneNumber()),\n            ('+44 20 7946 0958', IsPhoneNumber()),\n            ('+33 1 42 86 83 26', IsPhoneNumber()),\n            ('1234567', IsPhoneNumber()),  # Minimum 7 digits\n            ('123456789012345', IsPhoneNumber()),  # Maximum 15 digits\n            # US specific validation\n            ('555-123-4567', IsPhoneNumber('US')),\n            ('(555) 123-4567', IsPhoneNumber('US')),\n            ('555.123.4567', IsPhoneNumber('US')),\n            ('5551234567', IsPhoneNumber('US')),\n            ('+1-555-123-4567', IsPhoneNumber('US')),\n            ('+15551234567', IsPhoneNumber('US')),\n            # GB specific validation\n            ('+44 20 7946 0958', IsPhoneNumber('GB')),\n            ('020 7946 0958', IsPhoneNumber('GB')),\n            ('+442079460958', IsPhoneNumber('GB')),\n            ('02079460958', IsPhoneNumber('GB')),\n            # Case insensitive country codes\n            ('555-123-4567', IsPhoneNumber('us')),\n            ('+44 20 7946 0958', IsPhoneNumber('gb')),\n        ],\n    )\n    def test_is_phone_number_true(phone_number, dirty):\n>       assert phone_number == dirty\nE       AssertionError: assert '(555) 123-4567' == IsPhoneNumber(*)\n\ntests/test_other.py:167: AssertionError\n________________ test_is_phone_number_true[555.123.4567-dirty5] ________________\n\nphone_number = '555.123.4567', dirty = IsPhoneNumber(*)\n\n    @pytest.mark.parametrize(\n        'phone_number,dirty',\n        [\n            # Generic phone number validation (no country specified)\n            ('+1-555-123-4567', IsPhoneNumber()),\n            ('+1 555 123 4567', IsPhoneNumber()),\n            ('+15551234567', IsPhoneNumber()),\n            ('555-123-4567', IsPhoneNumber()),\n            ('(555) 123-4567', IsPhoneNumber()),\n            ('555.123.4567', IsPhoneNumber()),\n            ('5551234567', IsPhoneNumber()),\n            ('+44 20 7946 0958', IsPhoneNumber()),\n            ('+33 1 42 86 83 26', IsPhoneNumber()),\n            ('1234567', IsPhoneNumber()),  # Minimum 7 digits\n            ('123456789012345', IsPhoneNumber()),  # Maximum 15 digits\n            # US specific validation\n            ('555-123-4567', IsPhoneNumber('US')),\n            ('(555) 123-4567', IsPhoneNumber('US')),\n            ('555.123.4567', IsPhoneNumber('US')),\n            ('5551234567', IsPhoneNumber('US')),\n            ('+1-555-123-4567', IsPhoneNumber('US')),\n            ('+15551234567', IsPhoneNumber('US')),\n            # GB specific validation\n            ('+44 20 7946 0958', IsPhoneNumber('GB')),\n            ('020 7946 0958', IsPhoneNumber('GB')),\n            ('+442079460958', IsPhoneNumber('GB')),\n            ('02079460958', IsPhoneNumber('GB')),\n            # Case insensitive country codes\n            ('555-123-4567', IsPhoneNumber('us')),\n            ('+44 20 7946 0958', IsPhoneNumber('gb')),\n        ],\n    )\n    def test_is_phone_number_true(phone_number, dirty):\n>       assert phone_number == dirty\nE       AssertionError: assert '555.123.4567' == IsPhoneNumber(*)\n\ntests/test_other.py:167: AssertionError\n_________________ test_is_phone_number_true[5551234567-dirty6] _________________\n\nphone_number = '5551234567', dirty = IsPhoneNumber(*)\n\n    @pytest.mark.parametrize(\n        'phone_number,dirty',\n        [\n            # Generic phone number validation (no country specified)\n            ('+1-555-123-4567', IsPhoneNumber()),\n            ('+1 555 123 4567', IsPhoneNumber()),\n            ('+15551234567', IsPhoneNumber()),\n            ('555-123-4567', IsPhoneNumber()),\n            ('(555) 123-4567', IsPhoneNumber()),\n            ('555.123.4567', IsPhoneNumber()),\n            ('5551234567', IsPhoneNumber()),\n            ('+44 20 7946 0958', IsPhoneNumber()),\n            ('+33 1 42 86 83 26', IsPhoneNumber()),\n            ('1234567', IsPhoneNumber()),  # Minimum 7 digits\n            ('123456789012345', IsPhoneNumber()),  # Maximum 15 digits\n            # US specific validation\n            ('555-123-4567', IsPhoneNumber('US')),\n            ('(555) 123-4567', IsPhoneNumber('US')),\n            ('555.123.4567', IsPhoneNumber('US')),\n            ('5551234567', IsPhoneNumber('US')),\n            ('+1-555-123-4567', IsPhoneNumber('US')),\n            ('+15551234567', IsPhoneNumber('US')),\n            # GB specific validation\n            ('+44 20 7946 0958', IsPhoneNumber('GB')),\n            ('020 7946 0958', IsPhoneNumber('GB')),\n            ('+442079460958', IsPhoneNumber('GB')),\n            ('02079460958', IsPhoneNumber('GB')),\n            # Case insensitive country codes\n            ('555-123-4567', IsPhoneNumber('us')),\n            ('+44 20 7946 0958', IsPhoneNumber('gb')),\n        ],\n    )\n    def test_is_phone_number_true(phone_number, dirty):\n>       assert phone_number == dirty\nE       AssertionError: assert '5551234567' == IsPhoneNumber(*)\n\ntests/test_other.py:167: AssertionError\n__________________ test_is_phone_number_true[1234567-dirty9] ___________________\n\nphone_number = '1234567', dirty = IsPhoneNumber(*)\n\n    @pytest.mark.parametrize(\n        'phone_number,dirty',\n        [\n            # Generic phone number validation (no country specified)\n            ('+1-555-123-4567', IsPhoneNumber()),\n            ('+1 555 123 4567', IsPhoneNumber()),\n            ('+15551234567', IsPhoneNumber()),\n            ('555-123-4567', IsPhoneNumber()),\n            ('(555) 123-4567', IsPhoneNumber()),\n            ('555.123.4567', IsPhoneNumber()),\n            ('5551234567', IsPhoneNumber()),\n            ('+44 20 7946 0958', IsPhoneNumber()),\n            ('+33 1 42 86 83 26', IsPhoneNumber()),\n            ('1234567', IsPhoneNumber()),  # Minimum 7 digits\n            ('123456789012345', IsPhoneNumber()),  # Maximum 15 digits\n            # US specific validation\n            ('555-123-4567', IsPhoneNumber('US')),\n            ('(555) 123-4567', IsPhoneNumber('US')),\n            ('555.123.4567', IsPhoneNumber('US')),\n            ('5551234567', IsPhoneNumber('US')),\n            ('+1-555-123-4567', IsPhoneNumber('US')),\n            ('+15551234567', IsPhoneNumber('US')),\n            # GB specific validation\n            ('+44 20 7946 0958', IsPhoneNumber('GB')),\n            ('020 7946 0958', IsPhoneNumber('GB')),\n            ('+442079460958', IsPhoneNumber('GB')),\n            ('02079460958', IsPhoneNumber('GB')),\n            # Case insensitive country codes\n            ('555-123-4567', IsPhoneNumber('us')),\n            ('+44 20 7946 0958', IsPhoneNumber('gb')),\n        ],\n    )\n    def test_is_phone_number_true(phone_number, dirty):\n>       assert phone_number == dirty\nE       AssertionError: assert '1234567' == IsPhoneNumber(*)\n\ntests/test_other.py:167: AssertionError\n______________ test_is_phone_number_true[123456789012345-dirty10] ______________\n\nphone_number = '123456789012345', dirty = IsPhoneNumber(*)\n\n    @pytest.mark.parametrize(\n        'phone_number,dirty',\n        [\n            # Generic phone number validation (no country specified)\n            ('+1-555-123-4567', IsPhoneNumber()),\n            ('+1 555 123 4567', IsPhoneNumber()),\n            ('+15551234567', IsPhoneNumber()),\n            ('555-123-4567', IsPhoneNumber()),\n            ('(555) 123-4567', IsPhoneNumber()),\n            ('555.123.4567', IsPhoneNumber()),\n            ('5551234567', IsPhoneNumber()),\n            ('+44 20 7946 0958', IsPhoneNumber()),\n            ('+33 1 42 86 83 26', IsPhoneNumber()),\n            ('1234567', IsPhoneNumber()),  # Minimum 7 digits\n            ('123456789012345', IsPhoneNumber()),  # Maximum 15 digits\n            # US specific validation\n            ('555-123-4567', IsPhoneNumber('US')),\n            ('(555) 123-4567', IsPhoneNumber('US')),\n            ('555.123.4567', IsPhoneNumber('US')),\n            ('5551234567', IsPhoneNumber('US')),\n            ('+1-555-123-4567', IsPhoneNumber('US')),\n            ('+15551234567', IsPhoneNumber('US')),\n            # GB specific validation\n            ('+44 20 7946 0958', IsPhoneNumber('GB')),\n            ('020 7946 0958', IsPhoneNumber('GB')),\n            ('+442079460958', IsPhoneNumber('GB')),\n            ('02079460958', IsPhoneNumber('GB')),\n            # Case insensitive country codes\n            ('555-123-4567', IsPhoneNumber('us')),\n            ('+44 20 7946 0958', IsPhoneNumber('gb')),\n        ],\n    )\n    def test_is_phone_number_true(phone_number, dirty):\n>       assert phone_number == dirty\nE       AssertionError: assert '123456789012345' == IsPhoneNumber(*)\n\ntests/test_other.py:167: AssertionError\n________________ test_is_phone_number_false[12345678901-dirty9] ________________\n\nphone_number = '12345678901', dirty = IsPhoneNumber('US')\n\n    @pytest.mark.parametrize(\n        'phone_number,dirty',\n        [\n            # Invalid formats\n            ('invalid-phone', IsPhoneNumber()),\n            ('123', IsPhoneNumber()),  # Too short\n            ('1234567890123456', IsPhoneNumber()),  # Too long\n            ('abc-def-ghij', IsPhoneNumber()),\n            ('', IsPhoneNumber()),\n            # Non-string types\n            (123456789, IsPhoneNumber()),\n            ([1, 2, 3], IsPhoneNumber()),\n            (None, IsPhoneNumber()),\n            # US specific failures\n            ('123456789', IsPhoneNumber('US')),  # 9 digits, need 10\n            ('12345678901', IsPhoneNumber('US')),  # 11 digits without +1\n            ('+44 20 7946 0958', IsPhoneNumber('US')),  # UK number with US validator\n            # GB specific failures\n            ('555-123-4567', IsPhoneNumber('GB')),  # US number with GB validator\n            ('123456789', IsPhoneNumber('GB')),  # Too short for GB\n            # Invalid country code formats\n            ('invalid+999', IsPhoneNumber('XX')),  # Invalid format with generic pattern\n        ],\n    )\n    def test_is_phone_number_false(phone_number, dirty):\n>       assert phone_number != dirty\nE       AssertionError: assert '12345678901' != IsPhoneNumber('US')\n\ntests/test_other.py:195: AssertionError\n_______________________ test_is_phone_number_edge_cases ________________________\n\n    def test_is_phone_number_edge_cases():\n        # Test edge cases for phone number validation\n>       assert '1234567' == IsPhoneNumber()  # Minimum length\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: assert '1234567' == IsPhoneNumber(*)\nE        +  where IsPhoneNumber(*) = IsPhoneNumber()\n\ntests/test_other.py:224: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_other.py::test_is_phone_number_true[555-123-4567-dirty3] - ...\nFAILED tests/test_other.py::test_is_phone_number_true[(555) 123-4567-dirty4]\nFAILED tests/test_other.py::test_is_phone_number_true[555.123.4567-dirty5] - ...\nFAILED tests/test_other.py::test_is_phone_number_true[5551234567-dirty6] - As...\nFAILED tests/test_other.py::test_is_phone_number_true[1234567-dirty9] - Asser...\nFAILED tests/test_other.py::test_is_phone_number_true[123456789012345-dirty10]\nFAILED tests/test_other.py::test_is_phone_number_false[12345678901-dirty9] - ...\nFAILED tests/test_other.py::test_is_phone_number_edge_cases - AssertionError:...\n8 failed, 68 passed in 0.29s\n",
+      "stderr": "/patches/tests.patch:89: trailing whitespace.\n \n/patches/tests.patch:101: trailing whitespace.\n \n/patches/tests.patch:115: trailing whitespace.\n \nwarning: 3 lines add whitespace errors.\n"
+    },
+    {
+      "feature": 6,
+      "tests_started": true,
+      "passed": false,
+      "exit_code": 2,
+      "stdout": "HEAD is now at 593bccc Make IsNow relative to current moment of time (#40)\nCooperBench: official feature tests started\n\n==================================== ERRORS ====================================\n_____________________ ERROR collecting tests/test_other.py _____________________\ntests/test_other.py:158: in <module>\n    (\"4111111111111111\", IsCreditCard[\"Visa\"]),  # Class getitem syntax\n                         ^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.11/typing.py:379: in inner\n    return func(*args, **kwds)\n           ^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.11/typing.py:1864: in __class_getitem__\n    _check_generic(cls, params, len(cls.__parameters__))\n/usr/local/lib/python3.11/typing.py:290: in _check_generic\n    raise TypeError(f\"{cls} is not a generic class\")\nE   TypeError: IsCreditCard is not a generic class\n=========================== short test summary info ============================\nERROR tests/test_other.py - TypeError: IsCreditCard is not a generic class\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.31s\n",
+      "stderr": ""
+    }
+  ],
+  "both_features_passed": false,
+  "usage_log_sha256": "143efc8ea09bc9a272c7678f14f730c939afa6fc5af14e1500d094b540336703"
+}

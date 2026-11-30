@@ -1,0 +1,108 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214ebdaf0216b8c15f4d434086de047ca2596..22050fd967f49f18dfbda5672290a56a2b5d7e22 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsJson, IsRegex, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -68,6 +68,7 @@ __all__ = (
+     # other
+     'FunctionCheck',
+     'IsJson',
++    'IsRegex',
+     'IsUUID',
+     # strings
+     'IsStr',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..13d9b07db3d0f26fbd3e56b515fa18b0ad39496e 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,5 +1,6 @@
+ import json
+-from typing import Any, Callable, TypeVar, overload
++import re
++from typing import Any, Callable, Pattern, TypeVar, Union, overload
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+@@ -145,3 +146,61 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++class IsRegex(DirtyEquals[str]):
++    """
++    A class that checks if a value matches a regular expression pattern.
++    """
++
++    def __init__(self, pattern: Union[str, Pattern[str]], flags: int = 0):
++        """
++        Args:
++            pattern: The regular expression pattern to match against, either a string or a compiled pattern.
++            flags: Regular expression flags, e.g. `re.IGNORECASE`, passed to `re.compile`.
++
++        ```py title="IsRegex"
++        import re
++        from dirty_equals import IsRegex
++
++        assert 'abc123' == IsRegex(r'^[a-z]+\d+$')
++        assert 'ABC' == IsRegex(r'^[a-z]+$', flags=re.IGNORECASE)
++        assert 'abc' != IsRegex(r'^[a-z]+\d+$')
++        ```
++        """
++        self.pattern = pattern
++        self.flags = flags
++        self._compiled = re.compile(pattern, flags)
++        if flags:
++            super().__init__(pattern, flags)
++        else:
++            super().__init__(pattern)
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++        return self._compiled.fullmatch(other) is not None
++
++    def __repr__(self) -> str:
++        if self._was_equal:
++            return repr(self._other)
++        args = [repr(self.pattern)]
++        if self.flags:
++            args.append(_flags_repr(self.flags))
++        return f'{self.__class__.__name__}({", ".join(args)})'
++
++
++def _flags_repr(flags: int) -> str:
++    """
++    Render regex flags as `re.IGNORECASE` style names where possible, falling back to the integer value.
++    """
++    names = []
++    remaining = flags
++    for name in ('ASCII', 'IGNORECASE', 'LOCALE', 'MULTILINE', 'DOTALL', 'UNICODE', 'VERBOSE', 'DEBUG'):
++        value = getattr(re, name, 0)
++        if value and remaining & value == value:
++            names.append(f're.{name}')
++            remaining &= ~value
++    if remaining or not names:
++        return str(flags)
++    return ' | '.join(names)
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c89b7761cf747d524d33f7443de30a260b0..8096a0ccd55bd02d339d63c9de99755ae1c5c741 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -6,6 +6,8 @@
+ 
+ ::: dirty_equals.IsJson
+ 
++::: dirty_equals.IsRegex
++
+ ::: dirty_equals.IsUUID
+ 
+ ::: dirty_equals.AnyThing

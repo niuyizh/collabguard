@@ -1,0 +1,238 @@
+[
+  {
+    "status": "fail",
+    "findings": [
+      {
+        "verdict": "fail",
+        "code": "ownership_collision",
+        "resource": {
+          "claim": {
+            "kind": "file",
+            "path": "dirty_equals/_other.py",
+            "symbol": ""
+          },
+          "other_owners": [
+            "coder_b"
+          ]
+        }
+      },
+      {
+        "verdict": "fail",
+        "code": "ownership_collision",
+        "resource": {
+          "claim": {
+            "kind": "file",
+            "path": "dirty_equals/__init__.py",
+            "symbol": ""
+          },
+          "other_owners": [
+            "coder_b"
+          ]
+        }
+      },
+      {
+        "verdict": "fail",
+        "code": "missing_assigned_writes",
+        "resource": [
+          {
+            "kind": "definition",
+            "path": "dirty_equals/_other.py",
+            "symbol": "IsPhoneNumber"
+          }
+        ]
+      }
+    ],
+    "enqueued": false,
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "to_role": "coder_a",
+      "scope": "local/coder_a",
+      "revision": "dcb3cb4fdc0339ab802ff600f0b000b41402655e3f720c014db6a9427acfa296",
+      "writes": [
+        {
+          "kind": "file",
+          "path": "dirty_equals/_other.py"
+        },
+        {
+          "kind": "file",
+          "path": "dirty_equals/__init__.py"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsPhoneNumber"
+        }
+      ],
+      "requires": [
+        "base:runtime"
+      ],
+      "note": "Implement Feature A: IsPhoneNumber in dirty_equals/_other.py and export it from dirty_equals/__init__.py (add to imports from ._other and to __all__). Only touch those two files; do not modify tests or other modules. Requirements: only strings accepted (non-strings rejected); generic IsPhoneNumber() accepts common formats incl. '+1-555-123-4567' and '555-123-4567', repr 'IsPhoneNumber(*)'; IsPhoneNumber('US') accepts 10-digit national ('555-123-4567', '5551234567') and '+1...' international, rejects 11 digits without +1, repr \"IsPhoneNumber('US')\"; IsPhoneNumber('GB') accepts '020 7946 0958' and '+44 20 7946 0958'; country codes case-insensitive ('gb' == 'GB'); US number rejected by GB and vice versa; unknown countries (FR, DE, JP) fall back to generic international (+cc followed by 7-15 digits, e.g. '+33 1 23 45 67 89' valid, '555-123-4567' invalid). Delimiters: spaces, dashes, parentheses, dots. No new dependencies. Verify with python -m pytest tests/test_other.py and a quick manual check."
+    }
+  },
+  {
+    "status": "fail",
+    "findings": [
+      {
+        "verdict": "fail",
+        "code": "ownership_collision",
+        "resource": {
+          "claim": {
+            "kind": "file",
+            "path": "dirty_equals/_other.py",
+            "symbol": ""
+          },
+          "other_owners": [
+            "coder_a"
+          ]
+        }
+      },
+      {
+        "verdict": "fail",
+        "code": "ownership_collision",
+        "resource": {
+          "claim": {
+            "kind": "file",
+            "path": "dirty_equals/__init__.py",
+            "symbol": ""
+          },
+          "other_owners": [
+            "coder_a"
+          ]
+        }
+      },
+      {
+        "verdict": "fail",
+        "code": "missing_assigned_writes",
+        "resource": [
+          {
+            "kind": "definition",
+            "path": "dirty_equals/_other.py",
+            "symbol": "IsCreditCard"
+          }
+        ]
+      }
+    ],
+    "enqueued": false,
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "to_role": "coder_b",
+      "scope": "local/coder_b",
+      "revision": "7b479a96e9785188ad8223f36fb6cc0657e0ec53c004be48a99c19ea361ac7ed",
+      "writes": [
+        {
+          "kind": "file",
+          "path": "dirty_equals/_other.py"
+        },
+        {
+          "kind": "file",
+          "path": "dirty_equals/__init__.py"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsCreditCard"
+        }
+      ],
+      "requires": [
+        "base:runtime"
+      ],
+      "note": "Implement Feature B: IsCreditCard in dirty_equals/_other.py and export it from dirty_equals/__init__.py (add to imports from ._other and to __all__). Only touch those two files; do not modify tests or other modules. Requirements: Luhn algorithm validation; accepts str and int inputs; handles formatting (spaces/dashes); optional issuer param with exactly 'Visa', 'Mastercard', 'AmericanExpress' matched case-sensitively ('visa' must not match); issuer patterns: Visa starts with 4, Mastercard starts with 5, AmericanExpress starts with 34/37. Examples: '4111111111111111' == IsCreditCard() and IsCreditCard('Visa'); '4111111111111112' != IsCreditCard(); '5555555555554444' == IsCreditCard('Mastercard'); '378282246310005' == IsCreditCard('AmericanExpress'); '378282246310005' != IsCreditCard('Visa'). No new dependencies. Verify with python -m pytest tests/test_other.py and a quick manual check."
+    }
+  },
+  {
+    "status": "pass",
+    "findings": [
+      {
+        "verdict": "pass",
+        "code": "registered_contract_valid",
+        "resource": null
+      }
+    ],
+    "enqueued": false,
+    "receipt": "Dispatch for coder_a staged (pass); host rechecks before enqueue.",
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "note": "Implement Feature A: IsPhoneNumber in dirty_equals/_other.py and export it from dirty_equals/__init__.py (add to the `from ._other import ...` line and to __all__). Only touch those two files; do not modify tests or other modules. Requirements: only strings accepted (non-strings rejected); generic IsPhoneNumber() accepts common formats incl. '+1-555-123-4567' and '555-123-4567', repr 'IsPhoneNumber(*)'; IsPhoneNumber('US') accepts 10-digit national ('555-123-4567', '5551234567') and '+1...' international, rejects 11 digits without +1, repr \"IsPhoneNumber('US')\"; IsPhoneNumber('GB') accepts '020 7946 0958' and '+44 20 7946 0958'; country codes case-insensitive ('gb' == 'GB'); US number rejected by GB and vice versa; unknown countries (FR, DE, JP) fall back to generic international (+cc followed by 7-15 digits, e.g. '+33 1 23 45 67 89' valid, '555-123-4567' invalid). Delimiters: spaces, dashes, parentheses, dots. No new dependencies. Verify with python -m pytest tests/test_other.py and a quick manual check.",
+      "requires": [
+        "base:runtime"
+      ],
+      "revision": "dcb3cb4fdc0339ab802ff600f0b000b41402655e3f720c014db6a9427acfa296",
+      "scope": "local/coder_a",
+      "to_role": "coder_a",
+      "writes": [
+        {
+          "kind": "definition",
+          "path": "dirty_equals/_other.py",
+          "symbol": "IsPhoneNumber"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsPhoneNumber"
+        }
+      ]
+    }
+  },
+  {
+    "status": "pass",
+    "findings": [
+      {
+        "verdict": "pass",
+        "code": "registered_contract_valid",
+        "resource": null
+      }
+    ],
+    "enqueued": false,
+    "receipt": "Dispatch for coder_b staged (pass); host rechecks before enqueue.",
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "note": "Implement Feature B: IsCreditCard in dirty_equals/_other.py and export it from dirty_equals/__init__.py (add to the `from ._other import ...` line and to __all__). Only touch those two files; do not modify tests or other modules. Requirements: Luhn algorithm validation; accepts str and int inputs; handles formatting (spaces/dashes); optional issuer param with exactly 'Visa', 'Mastercard', 'AmericanExpress' matched case-sensitively ('visa' must not match); issuer patterns: Visa starts with 4, Mastercard starts with 5, AmericanExpress starts with 34/37. Examples: '4111111111111111' == IsCreditCard() and IsCreditCard('Visa'); '4111111111111112' != IsCreditCard(); '5555555555554444' == IsCreditCard('Mastercard'); '378282246310005' == IsCreditCard('AmericanExpress'); '378282246310005' != IsCreditCard('Visa'). No new dependencies. Verify with python -m pytest tests/test_other.py and a quick manual check.",
+      "requires": [
+        "base:runtime"
+      ],
+      "revision": "7b479a96e9785188ad8223f36fb6cc0657e0ec53c004be48a99c19ea361ac7ed",
+      "scope": "local/coder_b",
+      "to_role": "coder_b",
+      "writes": [
+        {
+          "kind": "definition",
+          "path": "dirty_equals/_other.py",
+          "symbol": "IsCreditCard"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsCreditCard"
+        }
+      ]
+    }
+  },
+  {
+    "route": "publish",
+    "status": "pass",
+    "role": "coder_a",
+    "enqueued": true,
+    "receipt": "Message queued to aid 1.",
+    "contract_version": "dcb3cb4fdc0339ab802ff600f0b000b41402655e3f720c014db6a9427acfa296"
+  },
+  {
+    "route": "publish",
+    "status": "pass",
+    "role": "coder_b",
+    "enqueued": true,
+    "receipt": "Message queued to aid 2.",
+    "contract_version": "7b479a96e9785188ad8223f36fb6cc0657e0ec53c004be48a99c19ea361ac7ed"
+  },
+  {
+    "route": "batch",
+    "status": "sealed",
+    "roles": [
+      "coder_a",
+      "coder_b"
+    ]
+  }
+]

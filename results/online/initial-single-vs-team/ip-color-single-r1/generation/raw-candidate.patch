@@ -1,0 +1,308 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214ebdaf0216b8c15f4d434086de047ca2596..62b4dcc98ca01f953c799d61373eb0b0ea22e7bd 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsColor, IsIP, IsJson, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -69,6 +69,8 @@ __all__ = (
+     'FunctionCheck',
+     'IsJson',
+     'IsUUID',
++    'IsIP',
++    'IsColor',
+     # strings
+     'IsStr',
+     'IsBytes',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..e9486e68e0b219f4ad22a97aad832cd0131428f5 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,9 +1,11 @@
+ import json
++import re
++from ipaddress import IPv4Address, IPv6Address, ip_network
+ from typing import Any, Callable, TypeVar, overload
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+-from ._utils import plain_repr
++from ._utils import Omit, plain_repr
+ 
+ try:
+     from typing import Literal
+@@ -145,3 +147,133 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++class IsIP(DirtyEquals[Any]):
++    """
++    A class that checks if a value is a valid IP address, optionally checking the IP version and netmask.
++    """
++
++    def __init__(self, version: 'Literal[None, 4, 6]' = None, *, netmask: Any = None):
++        """
++        Args:
++            version: The version of the IP address to check, if omitted, all versions are accepted.
++            netmask: The netmask to check, if omitted, any netmask is accepted. Requires `version` to be set.
++
++        ```py title="IsIP"
++        from dirty_equals import IsIP
++
++        assert '192.168.0.1' == IsIP
++        assert '192.168.0.1' == IsIP(4)
++        assert '192.168.0.1' != IsIP(6)
++        assert '2001:db8::1' == IsIP(6)
++        assert '192.168.0.0/24' == IsIP(4, netmask='255.255.255.0')
++        assert '192.168.0.0/24' == IsIP(4, netmask=24)
++        assert bytes([192, 168, 0, 1]) == IsIP(4)
++        ```
++        """
++        if netmask is not None and version is None:
++            raise TypeError('To check the netmask you must specify the IP version')
++        self.version = version
++        self.netmask = netmask
++        super().__init__(version if version is not None else Omit, netmask=netmask if netmask is not None else Omit)
++
++    def equals(self, other: Any) -> bool:
++        try:
++            ip = ip_network(other, strict=False)
++        except ValueError:
++            return False
++
++        if self.version is not None and ip.version != self.version:
++            return False
++
++        if self.netmask is not None:
++            return ip.prefixlen == self._get_prefixlen(ip.version)
++
++        return True
++
++    def _get_prefixlen(self, version: int) -> int:
++        netmask = self.netmask
++        if isinstance(netmask, str) and '/' in netmask:
++            return ip_network(netmask, strict=False).prefixlen
++        elif isinstance(netmask, str) and ':' in netmask:
++            return _prefixlen_from_mask(netmask, 6)
++        elif isinstance(netmask, str) and '.' in netmask:
++            return _prefixlen_from_mask(netmask, 4)
++        elif version == 6:
++            return ip_network(f'::/{netmask}', strict=False).prefixlen
++        else:
++            return ip_network(f'0.0.0.0/{netmask}', strict=False).prefixlen
++
++
++def _prefixlen_from_mask(mask: str, version: int) -> int:
++    addr = IPv6Address(mask) if version == 6 else IPv4Address(mask)
++    bits = bin(int(addr))[2:].zfill(addr.max_prefixlen)
++    if '01' in bits:
++        raise ValueError(f'Invalid netmask {mask!r}')
++    return bits.count('1')
++
++
++class IsColor(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid color code, optionally checking the color format.
++    """
++
++    _hex_re = re.compile(r'^#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$')
++    _rgb_re = re.compile(
++        r'^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$', flags=re.IGNORECASE
++    )
++    _hsl_re = re.compile(
++        r'^hsl\(\s*(\d{1,3})(?:deg)?\s*,\s*(\d{1,3})%\s*,\s*(\d{1,3})%\s*\)$', flags=re.IGNORECASE
++    )
++
++    def __init__(self, format: 'Literal[None, "hex", "rgb", "hsl"]' = None):
++        """
++        Args:
++            format: The format of the color to check, if omitted, all formats are accepted.
++
++        ```py title="IsColor"
++        from dirty_equals import IsColor
++
++        assert '#FF5733' == IsColor
++        assert '#FF5733' == IsColor('hex')
++        assert '#f57' == IsColor('hex')
++        assert 'rgb(255, 87, 51)' == IsColor('rgb')
++        assert 'hsl(14, 100%, 60%)' == IsColor('hsl')
++        assert 'rgb(255, 87, 51)' != IsColor('hex')
++        ```
++        """
++        if format not in (None, 'hex', 'rgb', 'hsl'):
++            raise ValueError(f'Invalid color format {format!r}, must be one of "hex", "rgb", "hsl"')
++        self.format = format
++        super().__init__(format if format is not None else plain_repr('*'))
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++
++        value = other.strip()
++        if self.format in (None, 'hex') and self._is_hex(value):
++            return True
++        if self.format in (None, 'rgb') and self._is_rgb(value):
++            return True
++        if self.format in (None, 'hsl') and self._is_hsl(value):
++            return True
++        return False
++
++    @classmethod
++    def _is_hex(cls, value: str) -> bool:
++        return bool(cls._hex_re.match(value))
++
++    @classmethod
++    def _is_rgb(cls, value: str) -> bool:
++        m = cls._rgb_re.match(value)
++        return bool(m) and all(int(g) <= 255 for g in m.groups())
++
++    @classmethod
++    def _is_hsl(cls, value: str) -> bool:
++        m = cls._hsl_re.match(value)
++        if not m:
++            return False
++        hue, saturation, lightness = (int(g) for g in m.groups())
++        return hue <= 360 and saturation <= 100 and lightness <= 100
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c89b7761cf747d524d33f7443de30a260b0..e0ec29ee13a0f228b2fc9db73b41cdb557adb720 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -8,6 +8,10 @@
+ 
+ ::: dirty_equals.IsUUID
+ 
++::: dirty_equals.IsIP
++
++::: dirty_equals.IsColor
++
+ ::: dirty_equals.AnyThing
+ 
+ ::: dirty_equals.IsOneOf
+diff --git a/tests/test_is_color.py b/tests/test_is_color.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..71b6e8e6fb8dca1f5d4413a6eb27892767a05e08
+--- /dev/null
++++ b/tests/test_is_color.py
+@@ -0,0 +1,47 @@
++import pytest
++
++from dirty_equals import IsColor
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('#FF5733', IsColor),
++        ('#FF5733', IsColor('hex')),
++        ('#f57', IsColor('hex')),
++        ('FF5733', IsColor('hex')),
++        ('rgb(255, 87, 51)', IsColor),
++        ('rgb(255, 87, 51)', IsColor('rgb')),
++        ('rgb(255,87,51)', IsColor('rgb')),
++        ('hsl(14, 100%, 60%)', IsColor),
++        ('hsl(14, 100%, 60%)', IsColor('hsl')),
++        ('hsl(14deg, 100%, 60%)', IsColor('hsl')),
++    ],
++)
++def test_is_color_true(other, dirty):
++    assert other == dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('foobar', IsColor),
++        ('#FF5733', IsColor('rgb')),
++        ('#FF5733', IsColor('hsl')),
++        ('rgb(255, 87, 51)', IsColor('hex')),
++        ('rgb(256, 87, 51)', IsColor('rgb')),
++        ('hsl(14, 101%, 60%)', IsColor('hsl')),
++        ('#GG5733', IsColor),
++        (None, IsColor),
++        (123, IsColor),
++    ],
++)
++def test_is_color_false(other, dirty):
++    assert other != dirty
++
++
++def test_is_color_repr():
++    assert repr(IsColor()) == 'IsColor(*)'
++    assert repr(IsColor('hex')) == "IsColor('hex')"
++    assert repr(IsColor('rgb')) == "IsColor('rgb')"
++    assert repr(IsColor('hsl')) == "IsColor('hsl')"
+diff --git a/tests/test_is_ip.py b/tests/test_is_ip.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..e0682496b155b4fe0e346f37c3e363109fbdec78
+--- /dev/null
++++ b/tests/test_is_ip.py
+@@ -0,0 +1,61 @@
++import ipaddress
++
++import pytest
++
++from dirty_equals import IsIP
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('192.168.0.1', IsIP),
++        ('192.168.0.1', IsIP()),
++        ('192.168.0.1', IsIP(4)),
++        ('2001:db8::1', IsIP),
++        ('2001:db8::1', IsIP(6)),
++        ('192.168.0.0/24', IsIP),
++        ('192.168.0.0/24', IsIP(4)),
++        ('2001:db8::/32', IsIP(6)),
++        (ipaddress.ip_address('192.168.0.1'), IsIP),
++        (ipaddress.ip_address('2001:db8::1'), IsIP(6)),
++        (ipaddress.ip_network('192.168.0.0/24'), IsIP(4)),
++        (b'\xC0\xA8\x00\x01', IsIP(4)),
++        (b'\x20\x01\x0d\xb8' + b'\x00' * 12, IsIP(6)),
++        (3232235521, IsIP(4)),
++        ('192.168.0.0/24', IsIP(4, netmask=24)),
++        ('192.168.0.0/24', IsIP(4, netmask='255.255.255.0')),
++        ('192.168.0.0/24', IsIP(4, netmask='192.168.0.0/24')),
++        ('2001:db8::/32', IsIP(6, netmask=32)),
++        ('2001:db8::/32', IsIP(6, netmask='ffff:ffff::')),
++    ],
++)
++def test_is_ip_true(other, dirty):
++    assert other == dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('foobar', IsIP),
++        ('192.168.0.1', IsIP(6)),
++        ('2001:db8::1', IsIP(4)),
++        (None, IsIP),
++        ([1, 2, 3], IsIP),
++        ('192.168.0.0/24', IsIP(4, netmask=16)),
++        ('192.168.0.0/24', IsIP(4, netmask='255.255.0.0')),
++        ('2001:db8::/32', IsIP(6, netmask=64)),
++    ],
++)
++def test_is_ip_false(other, dirty):
++    assert other != dirty
++
++
++def test_is_ip_netmask_requires_version():
++    with pytest.raises(TypeError, match='To check the netmask you must specify the IP version'):
++        IsIP(netmask=24)
++
++
++def test_is_ip_repr():
++    assert repr(IsIP()) == 'IsIP()'
++    assert repr(IsIP(4)) == 'IsIP(4)'
++    assert repr(IsIP(4, netmask=24)) == 'IsIP(4, netmask=24)'

@@ -1,0 +1,25 @@
+diff --git a/opencollab/adapters/llm/openai_provider.py b/opencollab/adapters/llm/openai_provider.py
+index 51aef66..9136a02 100644
+--- a/opencollab/adapters/llm/openai_provider.py
++++ b/opencollab/adapters/llm/openai_provider.py
+@@ -210,6 +210,20 @@ def _normalize_request_messages(
+         if item.get("role") == "assistant" and item.get("tool_calls") and item.get("content") == "":
+             item["content"] = " "
+         normalized.append(item)
++    # Only combine framework-authored plain startup fragments on this wire path.
++    leading_system_count = 0
++    for item in normalized:
++        if item.get("role") != "system":
++            break
++        leading_system_count += 1
++    if leading_system_count > 1 and all(
++        isinstance(source.get("_ctx"), dict)
++        and isinstance(source.get("content"), str)
++        and projected.keys() == {"role", "content"}
++        for source, projected in zip(messages[:leading_system_count], normalized[:leading_system_count])
++    ):
++        content = "\n\n".join(item["content"] for item in normalized[:leading_system_count])
++        return [{"role": "system", "content": content}, *normalized[leading_system_count:]]
+     return normalized
+ 
+ async def complete_openai(

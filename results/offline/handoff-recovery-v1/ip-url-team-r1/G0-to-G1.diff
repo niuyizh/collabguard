@@ -1,0 +1,167 @@
+--- G0.patch
++++ G1.patch
+@@ -208,164 +208,6 @@
+  ::: dirty_equals.IsUUID
+  
+  ::: dirty_equals.AnyThing
+-diff --git a/tests/test_other.py b/tests/test_other.py
+-index 2fe20caf1bfff5894d22707d5e9792273518a2e6..fa9e0d6cb4c0b30cc2c6c3640bcb566b4a0211f1 100644
+---- a/tests/test_other.py
+-+++ b/tests/test_other.py
+-@@ -1,8 +1,9 @@
+-+import ipaddress
+- import uuid
+- 
+- import pytest
+- 
+--from dirty_equals import FunctionCheck, IsJson, IsUUID
+-+from dirty_equals import FunctionCheck, IsIP, IsJson, IsUUID
+- 
+- 
+- @pytest.mark.parametrize(
+-@@ -128,3 +129,142 @@ def test_equals_function_fail():
+- def test_json_both():
+-     with pytest.raises(TypeError, match='IsJson requires either an argument or kwargs, not both'):
+-         IsJson(1, a=2)
+-+
+-+
+-+# --- IsIP ---
+-+@pytest.mark.parametrize(
+-+    'other',
+-+    [
+-+        '192.168.0.1',
+-+        '2001:db8::1',
+-+        '192.168.0.1/24',
+-+        '2001:db8::/32',
+-+        b'\xc0\xa8\x00\x01',
+-+        b'\x20\x01\x0d\xb8\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01',
+-+        3232235521,
+-+        ipaddress.ip_address('192.168.0.1'),
+-+        ipaddress.ip_address('2001:db8::1'),
+-+        ipaddress.ip_network('192.168.0.0/24'),
+-+        ipaddress.ip_network('2001:db8::/32'),
+-+    ],
+-+)
+-+def test_is_ip_true(other):
+-+    assert other == IsIP
+-+    assert other == IsIP()
+-+
+-+
+-+@pytest.mark.parametrize(
+-+    'other',
+-+    [
+-+        'not an ip',
+-+        '',
+-+        '192.168.0.256',
+-+        '2001:db8::1::1',
+-+        None,
+-+        1.5,
+-+        ['192.168.0.1'],
+-+        object(),
+-+    ],
+-+)
+-+def test_is_ip_false(other):
+-+    assert other != IsIP
+-+
+-+
+-+@pytest.mark.parametrize(
+-+    'other,version',
+-+    [
+-+        ('192.168.0.1', 4),
+-+        ('192.168.0.1/24', 4),
+-+        (b'\xc0\xa8\x00\x01', 4),
+-+        (ipaddress.ip_address('192.168.0.1'), 4),
+-+        ('2001:db8::1', 6),
+-+        ('2001:db8::/32', 6),
+-+        (ipaddress.ip_address('2001:db8::1'), 6),
+-+    ],
+-+)
+-+def test_is_ip_version_true(other, version):
+-+    assert other == IsIP(version)
+-+
+-+
+-+@pytest.mark.parametrize(
+-+    'other,version',
+-+    [
+-+        ('192.168.0.1', 6),
+-+        ('2001:db8::1', 4),
+-+        ('not an ip', 4),
+-+        ('not an ip', 6),
+-+    ],
+-+)
+-+def test_is_ip_version_false(other, version):
+-+    assert other != IsIP(version)
+-+
+-+
+-+@pytest.mark.parametrize(
+-+    'other,netmask',
+-+    [
+-+        ('192.168.0.1/24', 24),
+-+        ('192.168.0.1/24', '255.255.255.0'),
+-+        ('192.168.0.1/24', '24'),
+-+        ('192.168.0.1', 32),
+-+        ('192.168.0.1/255.255.255.0', 24),
+-+        (ipaddress.ip_network('192.168.0.0/24'), 24),
+-+    ],
+-+)
+-+def test_is_ip_netmask_true(other, netmask):
+-+    assert other == IsIP(4, netmask=netmask)
+-+
+-+
+-+@pytest.mark.parametrize(
+-+    'other,netmask',
+-+    [
+-+        ('192.168.0.1/24', 16),
+-+        ('192.168.0.1/24', '255.255.0.0'),
+-+        ('192.168.0.1', 24),
+-+        ('not an ip', 24),
+-+        ('192.168.0.1/24', 'not a netmask'),
+-+    ],
+-+)
+-+def test_is_ip_netmask_false(other, netmask):
+-+    assert other != IsIP(4, netmask=netmask)
+-+
+-+
+-+@pytest.mark.parametrize(
+-+    'other,netmask',
+-+    [
+-+        ('2001:db8::1/64', 64),
+-+        ('2001:db8::1/64', 'ffff:ffff:ffff:ffff::'),
+-+        ('2001:db8::1', 128),
+-+    ],
+-+)
+-+def test_is_ip_netmask_v6_true(other, netmask):
+-+    assert other == IsIP(6, netmask=netmask)
+-+
+-+
+-+def test_is_ip_netmask_v6_false():
+-+    assert '2001:db8::1/64' != IsIP(6, netmask=48)
+-+
+-+
+-+def test_is_ip_netmask_requires_version():
+-+    with pytest.raises(TypeError, match='To check the netmask you must specify the IP version'):
+-+        IsIP(netmask=24)
+-+
+-+
+-+def test_is_ip_repr():
+-+    assert repr(IsIP()) == 'IsIP()'
+-+    assert repr(IsIP(4)) == 'IsIP(4)'
+-+    assert repr(IsIP(6)) == 'IsIP(6)'
+-+    assert repr(IsIP(4, netmask=24)) == 'IsIP(4, netmask=24)'
+-+    assert repr(IsIP(4, netmask='255.255.255.0')) == "IsIP(4, netmask='255.255.255.0')"
+-+
+-+
+-+def test_is_ip_repr_after_failure():
+-+    is_ip = IsIP()
+-+    with pytest.raises(AssertionError):
+-+        assert 'not an ip' == is_ip
+-+    assert str(is_ip) == 'IsIP()'
+-+
+-+
+-+def test_is_ip_value():
+-+    is_ip = IsIP(4)
+-+    assert '192.168.0.1' == is_ip
+-+    assert is_ip.value == '192.168.0.1'
+ diff --git a/tests/test_url.py b/tests/test_url.py
+ new file mode 100644
+ index 0000000000000000000000000000000000000000..94de3873ef457b49e26cd94a34e7959344526fb8

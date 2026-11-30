@@ -1,0 +1,282 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214ebdaf0216b8c15f4d434086de047ca2596..f46fe1fa9490a1b7bc0a2ab93d992c5493bc887c 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsHash, IsJson, IsRegex, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -68,7 +68,9 @@ __all__ = (
+     # other
+     'FunctionCheck',
+     'IsJson',
++    'IsRegex',
+     'IsUUID',
++    'IsHash',
+     # strings
+     'IsStr',
+     'IsBytes',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..9391c15ece43b08172de674e592576b425f8492f 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,4 +1,5 @@
+ import json
++import re
+ from typing import Any, Callable, TypeVar, overload
+ from uuid import UUID
+ 
+@@ -145,3 +146,94 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++class IsHash(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid hash of a given algorithm.
++    """
++
++    def __init__(self, algorithm: str):
++        """
++        Args:
++            algorithm: The hash algorithm to check, e.g. `md5`, `sha1`, `sha256`, `sha512`.
++
++        The algorithm name is case-insensitive, but the original case is preserved in the repr.
++
++        ```py title="IsHash"
++        from dirty_equals import IsHash
++
++        assert 'd41d8cd98f00b204e9800998ecf8427e' == IsHash('md5')
++        assert 'da39a3ee5e6b4b0d3255bfef95601890afd80709' == IsHash('sha1')
++        assert 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' == IsHash('sha256')
++        assert 'not-a-hash' != IsHash('md5')
++        ```
++        """
++        self.algorithm = algorithm
++        self._length = _hash_length(algorithm)
++        self._regex = re.compile(f'^[0-9a-fA-F]{{{self._length}}}$')
++        super().__init__(algorithm)
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++        return bool(self._regex.match(other))
++
++
++class IsRegex(DirtyEquals[str]):
++    """
++    A class that checks if a string matches a regular expression pattern.
++    """
++
++    def __init__(self, pattern: str, flags: int = 0):
++        r"""
++        Args:
++            pattern: The regular expression pattern to match against.
++            flags: Optional regex flags, e.g. `re.IGNORECASE`, passed to `re.compile`.
++
++        ```py title="IsRegex"
++        import re
++        from dirty_equals import IsRegex
++
++        assert 'abc123' == IsRegex(r'^[a-z]+\d+$')
++        assert 'ABC123' != IsRegex(r'^[a-z]+\d+$')
++        assert 'ABC123' == IsRegex(r'^[a-z]+\d+$', re.IGNORECASE)
++        assert 'abc' != IsRegex(r'^\d+$')
++        ```
++        """
++        self.pattern = pattern
++        self.flags = flags
++        self._compiled_pattern = re.compile(pattern, flags)
++        if flags:
++            super().__init__(pattern, flags)
++        else:
++            super().__init__(pattern)
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++        return bool(self._compiled_pattern.match(other))
++
++
++# lengths of the hexadecimal digest for common hash algorithms
++_hash_lengths = {
++    'md5': 32,
++    'sha1': 40,
++    'sha224': 56,
++    'sha256': 64,
++    'sha384': 96,
++    'sha512': 128,
++    'sha3_224': 56,
++    'sha3_256': 64,
++    'sha3_384': 96,
++    'sha3_512': 128,
++    'blake2b': 128,
++    'blake2s': 64,
++}
++
++
++def _hash_length(algorithm: str) -> int:
++    try:
++        return _hash_lengths[algorithm.lower()]
++    except (AttributeError, KeyError):
++        raise ValueError(f'Unknown hash algorithm: {algorithm!r}') from None
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c89b7761cf747d524d33f7443de30a260b0..dc658076e38893a5a1fc0d9ab38fd3d21d7531d2 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -6,8 +6,12 @@
+ 
+ ::: dirty_equals.IsJson
+ 
++::: dirty_equals.IsRegex
++
+ ::: dirty_equals.IsUUID
+ 
++::: dirty_equals.IsHash
++
+ ::: dirty_equals.AnyThing
+ 
+ ::: dirty_equals.IsOneOf
+diff --git a/tests/test_hash.py b/tests/test_hash.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..d10e21b247ba85569b2a6217ddeb2049e702d2fe
+--- /dev/null
++++ b/tests/test_hash.py
+@@ -0,0 +1,77 @@
++import hashlib
++
++import pytest
++
++from dirty_equals import IsHash
++
++
++@pytest.mark.parametrize(
++    'algorithm,value',
++    [
++        ('md5', hashlib.md5(b'').hexdigest()),
++        ('sha1', hashlib.sha1(b'').hexdigest()),
++        ('sha224', hashlib.sha224(b'').hexdigest()),
++        ('sha256', hashlib.sha256(b'').hexdigest()),
++        ('sha384', hashlib.sha384(b'').hexdigest()),
++        ('sha512', hashlib.sha512(b'').hexdigest()),
++        ('MD5', hashlib.md5(b'abc').hexdigest()),
++        ('SHA256', hashlib.sha256(b'abc').hexdigest()),
++        ('sha256', hashlib.sha256(b'abc').hexdigest().upper()),
++    ],
++)
++def test_is_hash_true(algorithm, value):
++    assert value == IsHash(algorithm)
++
++
++@pytest.mark.parametrize(
++    'algorithm,value',
++    [
++        ('md5', ''),
++        ('md5', 'foobar'),
++        ('md5', hashlib.sha1(b'').hexdigest()),
++        ('md5', hashlib.md5(b'').hexdigest() + 'a'),
++        ('md5', hashlib.md5(b'').hexdigest()[:-1]),
++        ('md5', 'z' * 32),
++        ('sha1', hashlib.md5(b'').hexdigest()),
++        ('sha256', hashlib.sha1(b'').hexdigest()),
++        ('sha512', hashlib.sha256(b'').hexdigest()),
++        ('md5', 123),
++        ('md5', None),
++        ('md5', b'0' * 32),
++        ('md5', ['0' * 32]),
++    ],
++)
++def test_is_hash_false(algorithm, value):
++    assert value != IsHash(algorithm)
++
++
++def test_is_hash_repr():
++    is_hash = IsHash('md5')
++    with pytest.raises(AssertionError):
++        assert 'foobar' == is_hash
++    assert str(is_hash) == "IsHash('md5')"
++    assert repr(is_hash) == "IsHash('md5')"
++
++
++def test_is_hash_repr_preserves_case():
++    assert repr(IsHash('SHA256')) == "IsHash('SHA256')"
++
++
++def test_is_hash_repr_after_match():
++    is_hash = IsHash('md5')
++    value = hashlib.md5(b'x').hexdigest()
++    assert value == is_hash
++    assert repr(is_hash) == repr(value)
++    assert is_hash.value == value
++
++
++def test_is_hash_unknown_algorithm():
++    with pytest.raises(ValueError, match='Unknown hash algorithm'):
++        IsHash('not-an-algorithm')
++
++
++def test_is_hash_combined():
++    value = hashlib.sha256(b'x').hexdigest()
++    assert value == (IsHash('sha256') & IsHash('sha256'))
++    assert value == (IsHash('md5') | IsHash('sha256'))
++    assert value != ~IsHash('sha256')
+diff --git a/tests/test_is_regex.py b/tests/test_is_regex.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..d9e6c02cdc2aa20d6b6ded97958c28696239bfc1
+--- /dev/null
++++ b/tests/test_is_regex.py
+@@ -0,0 +1,48 @@
++import re
++
++import pytest
++
++from dirty_equals import IsRegex
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('abc123', IsRegex(r'^[a-z]+\d+$')),
++        ('abc', IsRegex('abc')),
++        ('ABC123', IsRegex(r'^[a-z]+\d+$', re.IGNORECASE)),
++        ('user@example.com', IsRegex(r'^[\w.+-]+@[\w-]+\.[\w.]+$')),
++        ('+44 1234 567890', IsRegex(r'^\+\d{2} \d{4} \d{6}$')),
++        ('abc', IsRegex('abc', re.MULTILINE)),
++    ],
++)
++def test_is_regex_true(other, dirty):
++    assert other == dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('abc123', IsRegex(r'^\d+$')),
++        ('ABC123', IsRegex(r'^[a-z]+\d+$')),
++        ('abc123def', IsRegex(r'^[a-z]+\d+$')),
++        ('abc', IsRegex('b')),
++        (123, IsRegex(r'^\d+$')),
++        (None, IsRegex('.*')),
++        (b'abc', IsRegex('abc')),
++    ],
++)
++def test_is_regex_false(other, dirty):
++    assert other != dirty
++
++
++def test_is_regex_repr():
++    assert repr(IsRegex(r'^\d+$')) == "IsRegex('^\\\\d+$')"
++    assert repr(IsRegex(r'^[a-z]+$', re.IGNORECASE)) == "IsRegex('^[a-z]+$', re.IGNORECASE)"
++    assert repr(IsRegex('abc', 0)) == "IsRegex('abc')"
++
++
++def test_is_regex_repr_after_match():
++    dirty = IsRegex(r'^\d+$')
++    assert '123' == dirty
++    assert repr(dirty) == "'123'"

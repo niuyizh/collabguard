@@ -1,0 +1,58 @@
+diff --git a/opencollab/adapters/llm/openai_provider.py b/opencollab/adapters/llm/openai_provider.py
+index 51aef665..cf245ee8 100644
+--- a/opencollab/adapters/llm/openai_provider.py
++++ b/opencollab/adapters/llm/openai_provider.py
+@@ -210,6 +210,22 @@ def _normalize_request_messages(
+         if item.get("role") == "assistant" and item.get("tool_calls") and item.get("content") == "":
+             item["content"] = " "
+         normalized.append(item)
++    # ContextPlan keeps identity, team, skill, and project fragments as
++    # separate leading system messages so the session shaper can retain their
++    # provenance. Some otherwise OpenAI-compatible chat templates (including
++    # Qwen3.5 in vLLM) accept only one system message at index zero. Fold the
++    # initial string fragments only at the provider boundary; the richer
++    # in-session representation remains unchanged.
++    leading_system_count = 0
++    for item in normalized:
++        if item.get("role") != "system":
++            break
++        leading_system_count += 1
++    leading = normalized[:leading_system_count]
++    if leading_system_count > 1 and all(isinstance(item.get("content"), str) for item in leading):
++        merged = dict(leading[0])
++        merged["content"] = "\n\n".join(item["content"] for item in leading)
++        normalized = [merged, *normalized[leading_system_count:]]
+     return normalized
+ 
+ async def complete_openai(
+diff --git a/opencollab/adapters/tools/message.py b/opencollab/adapters/tools/message.py
+index b9f16d0c..f1a063f1 100644
+--- a/opencollab/adapters/tools/message.py
++++ b/opencollab/adapters/tools/message.py
+@@ -27,7 +27,10 @@ _DELIVERY_NOTE = (
+ 
+ _SERIALIZED_DELIVERY_NOTE = (
+     "Turns on this team run one at a time. The teammate cannot start until you "
+-    "end your turn. Give a final response without tool calls with what you have so far. "
++    "end your turn. Continue any implementation, verification, or additional dispatch "
++    "that does not depend on a reply before yielding. A notification does not require "
++    "an acknowledgement. Only when blocked on a teammate, give a "
++    "final response without tool calls with what you have so far. "
+     "If the submit tool is available, you may use it to end the turn instead. If it answers, "
+     "the answer arrives as a message and reopens your turn."
+ )
+diff --git a/pyproject.toml b/pyproject.toml
+index 4c14b176..9e768ede 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -52,8 +52,9 @@ Issues = "https://github.com/RISE-X-Lab/OpenCollab/issues"
+ packages = ["opencollab"]
+ 
+ [tool.deptry]
++known_first_party = ["projects"]
+ # `examples/` holds fixture workspaces that are run, not imported by the package.
+-extend_exclude = ["examples"]
++extend_exclude = ["examples", "projects/qwen_cooperbench_lab/examples", "projects/qwen_cooperbench_lab/results"]
+ 
+ [tool.deptry.per_rule_ignores]
+ # CLI tools and pytest plugins; deptry also excludes the pytest imports in tests/.

@@ -1,0 +1,122 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214ebdaf0216b8c15f4d434086de047ca2596..0d574ff6dfd5a284e43273181ac48e9988c43d8a 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsIP, IsJson, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -67,6 +67,7 @@ __all__ = (
+     'IsInstance',
+     # other
+     'FunctionCheck',
++    'IsIP',
+     'IsJson',
+     'IsUUID',
+     # strings
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..5ea061917160678ad768609dc5b2257065b255e8 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,9 +1,10 @@
+ import json
++from ipaddress import IPv4Address, IPv6Address, ip_network
+ from typing import Any, Callable, TypeVar, overload
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+-from ._utils import plain_repr
++from ._utils import Omit, plain_repr
+ 
+ try:
+     from typing import Literal
+@@ -51,6 +52,84 @@ class IsUUID(DirtyEquals[UUID]):
+             return True
+ 
+ 
++class IsIP(DirtyEquals[Any]):
++    """
++    A class that checks if a value is a valid IP address, optionally checking IP version and netmask.
++    """
++
++    def __init__(self, version: Literal[None, 4, 6] = None, *, netmask: Any = None):
++        """
++        Args:
++            version: The version of the IP address to check, if omitted, all versions are accepted.
++            netmask: The netmask to check, if omitted, the netmask is not checked. Requires `version` to be set.
++
++        ```py title="IsIP"
++        from dirty_equals import IsIP
++
++        assert '192.168.0.1' == IsIP()
++        assert '192.168.0.1' == IsIP(4)
++        assert '192.168.0.1' != IsIP(6)
++        assert '2001:db8::1' == IsIP(6)
++        assert '192.168.0.0/24' == IsIP(4, netmask='255.255.255.0')
++        assert b'\\xC0\\xA8\\x00\\x01' == IsIP(4)
++        ```
++        """
++        if netmask is not None and version is None:
++            raise TypeError('To check the netmask you must specify the IP version')
++        self.version = version
++        self.netmask = netmask
++        super().__init__(
++            version=Omit if version is None else version,
++            netmask=Omit if netmask is None else netmask,
++        )
++
++    def equals(self, other: Any) -> bool:
++        try:
++            network = ip_network(other, strict=False)
++        except (ValueError, TypeError):
++            return False
++
++        if self.version is not None and network.version != self.version:
++            return False
++
++        if self.netmask is not None:
++            netmask = _parse_netmask(self.netmask, network.version)
++            if netmask is None or network.netmask != netmask:
++                return False
++
++        return True
++
++
++def _parse_netmask(netmask: Any, version: int) -> Any:
++    """
++    Parse a netmask in any of the formats supported by `ipaddress`, returning an `IPv4Address` or `IPv6Address`,
++    or `None` if the netmask is invalid for the given IP version.
++    """
++    if isinstance(netmask, (IPv4Address, IPv6Address)):
++        return netmask if netmask.version == version else None
++    if isinstance(netmask, int) and not isinstance(netmask, bool):
++        max_prefixlen = 32 if version == 4 else 128
++        if not 0 <= netmask <= max_prefixlen:
++            return None
++        return ip_network(f'0.0.0.0/{netmask}' if version == 4 else f'::/{netmask}').netmask
++    if isinstance(netmask, str):
++        try:
++            if version == 4:
++                return ip_network(f'0.0.0.0/{netmask}').netmask
++            else:
++                # `ip_network` doesn't support IPv6 netmask notation, so parse it as an address
++                address = IPv6Address(netmask)
++                # ensure the address is a valid netmask, i.e. a sequence of 1s followed by 0s
++                bits = bin(int(address))[2:].zfill(128)
++                if '01' in bits:
++                    return None
++                return address
++        except ValueError:
++            return None
++    return None
++        return True
++
++
+ AnyJson = object
+ JsonType = TypeVar('JsonType', AnyJson, Any)
+ 

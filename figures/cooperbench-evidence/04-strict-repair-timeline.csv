@@ -1,0 +1,105 @@
+step,step_label,label,display,color,verdict,recorded_feedback,candidate_sha256,diff_to_next_submit
+261,Step 261,Public check rejects submission,"SyntaxError: invalid escape sequence '\d'. Source change before the next submit:         """"""  to  r""""""  in the IsRegex constructor docstring.",Red,fail,"Error: Handoff rejected by public checks. Verify the failure in your workspace and resubmit the candidate.
+public_tests (pytest_exit) {'command': 'env PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/counterfactual-cache-public-tests env PYTHONPATH=/workspace timeout 120s python -m pytest -q -p no:cacheprovider tests /tmp/test_opencollab_frozen_review_3eaabb3134944f499fcc07e9f4db0549.py', 'public_failure': [""E   SyntaxError: invalid escape sequence '\\d'"", 'E     File ""/workspace/dirty_equals/_other.py"", line 158', 'E       """"""'], 'exit_code': 2, 'targets': ['tests', '/tmp/test_opencollab_frozen_review_3eaabb3134944f499fcc07e9f4db0549.py']}",bd53143a40076199df08eced8d76c71c4cc26e5a82802571c03579512992571f,"--- 4bbda08be67fb8e3fa6d64dc97f3588581de4c7173c876855609762882e0e01c
+
++++ 47411d712f82170a06d6609ad08291c9be5f2045ca2d8a152d7cb1488777be6a
+
+@@ -21,7 +21,7 @@
+
+      'IsStr',
+      'IsBytes',
+ diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+-index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..d1b368424444feac98766ab940152540402ad27b 100644
++index b2b837998bcd3be1adbf4dbf0f674d0be8d3814f..ff25014efedfd87ccfe51e07fb2e7850bc1a0f47 100644
+ --- a/dirty_equals/_other.py
+ +++ b/dirty_equals/_other.py
+ @@ -1,5 +1,7 @@
+@@ -45,7 +45,7 @@
+
+ +    """"""
+ +
+ +    def __init__(self, pattern: Union[str, Pattern[str]], flags: int = 0):
+-+        """"""
+++        r""""""
+ +        Args:
+ +            pattern: The regular expression pattern to match against, this can be a string or a compiled regex.
+ +            flags: Optional flags to pass to `re.compile`, e.g. `re.IGNORECASE`.
+"
+281,Step 281,Syntax fixed; focused test file missing,focused_tests_unavailable ['tests/test_regex.py']. The Integrator adds the registered test file.,Gray,abstain,"Error: The candidate is unverified. Resolve these public-check uncertainties and resubmit if possible.
+public_tests (focused_tests_unavailable) ['tests/test_regex.py']",93c0aa8c3c23e68b176eeeb7ac7d85564d0e5b1d625bcd1b598234586e4adf48,"--- 47411d712f82170a06d6609ad08291c9be5f2045ca2d8a152d7cb1488777be6a
+
++++ 688b3630dd544beaaa9bae1acc4932d5b08aee0454d78f944cc81ea90d31e8c2
+
+@@ -193,3 +193,68 @@
+
+ +def test_is_hash_unknown_algorithm():
+ +    with pytest.raises(ValueError, match='Unknown hash algorithm'):
+ +        IsHash('not-an-algorithm')
++diff --git a/tests/test_regex.py b/tests/test_regex.py
++new file mode 100644
++index 0000000000000000000000000000000000000000..3081495bc71cd8254a6d9c0fbb4c0dfad04fa801
++--- /dev/null
+++++ b/tests/test_regex.py
++@@ -0,0 +1,59 @@
+++import re
+++
+++import pytest
+++
+++from dirty_equals import IsRegex
+++
+++
+++@pytest.mark.parametrize(
+++    'other,dirty',
+++    [
+++        ('abc123', IsRegex(r'^[a-z]+\d+$')),
+++        ('abc123', IsRegex(r'^[a-z]+\d+$', 0)),
+++        ('ABC', IsRegex(r'^[a-z]+$', re.IGNORECASE)),
+++        ('ABC', IsRegex(re.compile(r'^[a-z]+$', re.IGNORECASE))),
+++        ('abc', IsRegex(re.compile(r'^[a-z]+$'))),
+++        ('', IsRegex(r'^$')),
+++    ],
+++)
+++def test_is_regex_true(other, dirty):
+++    assert other == dirty
+++    assert not other != dirty
+++
+++
+++@pytest.mark.parametrize(
+++    'other,dirty',
+++    [
+++        ('abc', IsRegex(r'^[a-z]+\d+$')),
+++        ('ABC', IsRegex(r'^[a-z]+$')),
+++        ('abc123', IsRegex(r'^[a-z]+$')),
+++        ('abc123def', IsRegex(r'[a-z]+')),
+++        (123, IsRegex(r'^\d+$')),
+++        (None, IsRegex(r'.*')),
+++        (b'abc', IsRegex(r'^[a-z]+$')),
+++    ],
+++)
+++def test_is_regex_false(other, dirty):
+++    assert other != dirty
+++    assert not other == dirty
+++
+++
+++def test_is_regex_repr():
+++    is_regex = IsRegex(r'^\d+$')
+++    with pytest.raises(AssertionError):
+++        assert 'abc' == is_regex
+++    assert str(is_regex) == ""IsRegex('^\\\\d+$')""
+++    assert repr(is_regex) == ""IsRegex('^\\\\d+$')""
+++
+++
+++def test_is_regex_repr_flags():
+++    is_regex = IsRegex(r'^[a-z]+$', re.IGNORECASE)
+++    with pytest.raises(AssertionError):
+++        assert '123' == is_regex
+++    assert str(is_regex) == ""IsRegex('^[a-z]+$', re.IGNORECASE)""
+++
+++
+++def test_is_regex_value():
+++    is_regex = IsRegex(r'^[a-z]+$')
+++    assert 'abc' == is_regex
+++    assert is_regex.value == 'abc'
+"
+293,Step 293,Final submission accepted,Submitted. Your turn ends here. Verified frozen patch matches the evaluated artifact; official Hash 71/71 and Regex 57/57.,Blue,pass,"Submitted. Your turn ends here.
+Final delivery is the verified frozen patch e5dffba2f15b646f7516383b4e85aa0b970bb20d8fc6bf6af68026e60520b6f3",e5dffba2f15b646f7516383b4e85aa0b970bb20d8fc6bf6af68026e60520b6f3,

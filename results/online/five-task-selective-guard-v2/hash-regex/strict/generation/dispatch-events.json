@@ -1,0 +1,264 @@
+[
+  {
+    "status": "fail",
+    "findings": [
+      {
+        "verdict": "fail",
+        "code": "ownership_collision",
+        "resource": {
+          "claim": {
+            "kind": "file",
+            "path": "dirty_equals/_other.py",
+            "symbol": ""
+          },
+          "other_owners": [
+            "coder_b"
+          ]
+        }
+      },
+      {
+        "verdict": "fail",
+        "code": "ownership_collision",
+        "resource": {
+          "claim": {
+            "kind": "file",
+            "path": "dirty_equals/__init__.py",
+            "symbol": ""
+          },
+          "other_owners": [
+            "coder_b"
+          ]
+        }
+      },
+      {
+        "verdict": "abstain",
+        "code": "unregistered_write_claim",
+        "resource": {
+          "kind": "file",
+          "path": "tests/test_other.py",
+          "symbol": ""
+        }
+      },
+      {
+        "verdict": "fail",
+        "code": "missing_assigned_writes",
+        "resource": [
+          {
+            "kind": "definition",
+            "path": "dirty_equals/_other.py",
+            "symbol": "IsHash"
+          },
+          {
+            "kind": "export",
+            "path": "dirty_equals/__init__.py",
+            "symbol": "IsHash"
+          }
+        ]
+      }
+    ],
+    "enqueued": false,
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "to_role": "coder_a",
+      "scope": "local/coder_a",
+      "revision": "fe9fa31651f5ea9232574420d69ce84a6d9b5234ef4fc063b234157e54de76c6",
+      "writes": [
+        {
+          "kind": "file",
+          "path": "dirty_equals/_other.py"
+        },
+        {
+          "kind": "file",
+          "path": "dirty_equals/__init__.py"
+        },
+        {
+          "kind": "file",
+          "path": "tests/test_other.py"
+        }
+      ],
+      "requires": [
+        "base:runtime"
+      ],
+      "note": "Feature A only: add IsHash validator to dirty_equals/_other.py, export it from dirty_equals/__init__.py (import line + __all__), and add tests in tests/test_other.py. Do NOT touch IsRegex (coder_b owns it). Requirements: IsHash(algorithm) accepts algorithm names md5, sha1, sha224, sha256, sha384, sha512 (case-insensitive lookup); equals() returns True only for str inputs whose length matches the algorithm digest size and which contain only hex chars (use re.fullmatch or int(x,16) style check); non-str inputs return False. Repr must preserve the user-provided case: repr(IsHash('md5')) == \"IsHash('md5')\" — pass the raw algorithm string to super().__init__ so the base repr renders it. Unknown algorithm should raise ValueError at construction. Keep existing tests in tests/test_other.py unchanged (append only). Run `python -m pytest tests/test_other.py -q` and report."
+    }
+  },
+  {
+    "status": "fail",
+    "findings": [
+      {
+        "verdict": "fail",
+        "code": "ownership_collision",
+        "resource": {
+          "claim": {
+            "kind": "file",
+            "path": "dirty_equals/_other.py",
+            "symbol": ""
+          },
+          "other_owners": [
+            "coder_a"
+          ]
+        }
+      },
+      {
+        "verdict": "fail",
+        "code": "ownership_collision",
+        "resource": {
+          "claim": {
+            "kind": "file",
+            "path": "dirty_equals/__init__.py",
+            "symbol": ""
+          },
+          "other_owners": [
+            "coder_a"
+          ]
+        }
+      },
+      {
+        "verdict": "abstain",
+        "code": "unregistered_write_claim",
+        "resource": {
+          "kind": "file",
+          "path": "tests/test_other.py",
+          "symbol": ""
+        }
+      },
+      {
+        "verdict": "fail",
+        "code": "missing_assigned_writes",
+        "resource": [
+          {
+            "kind": "definition",
+            "path": "dirty_equals/_other.py",
+            "symbol": "IsRegex"
+          },
+          {
+            "kind": "export",
+            "path": "dirty_equals/__init__.py",
+            "symbol": "IsRegex"
+          }
+        ]
+      }
+    ],
+    "enqueued": false,
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "to_role": "coder_b",
+      "scope": "local/coder_b",
+      "revision": "00a72040e6b6ff33808a03a98003fa37539ce3484c7a823dbdb6663ade5893bb",
+      "writes": [
+        {
+          "kind": "file",
+          "path": "dirty_equals/_other.py"
+        },
+        {
+          "kind": "file",
+          "path": "dirty_equals/__init__.py"
+        },
+        {
+          "kind": "file",
+          "path": "tests/test_other.py"
+        }
+      ],
+      "requires": [
+        "base:runtime"
+      ],
+      "note": "Feature B only: add IsRegex matcher to dirty_equals/_other.py, export it from dirty_equals/__init__.py (import line + __all__), and add tests in tests/test_other.py. Do NOT touch IsHash (coder_a owns it). Requirements: IsRegex(pattern, flags=0) compiles the pattern once in __init__ (re.compile(pattern, flags)); equals(other) returns bool(self.regex.fullmatch(other)) for str inputs, False for non-str (catch TypeError). Repr must match constructor call format: without flags -> \"IsRegex('^\\\\\\\\d+$')\" i.e. repr(IsRegex(r'^\\\\d+$')) == \"IsRegex('^\\\\\\\\d+$')\"; with flags -> \"IsRegex('^[a-z]+$', re.IGNORECASE)\" i.e. pass flags positionally to super().__init__ only when flags != 0, and omit entirely when flags == 0. Note re.IGNORECASE reprs as 're.IGNORECASE' in Python 3.11+; use the flags value's repr (repr(re.RegexFlag) gives 're.IGNORECASE'). Keep existing tests in tests/test_other.py unchanged (append only). Run `python -m pytest tests/test_other.py -q` and report."
+    }
+  },
+  {
+    "status": "pass",
+    "findings": [
+      {
+        "verdict": "pass",
+        "code": "registered_contract_valid",
+        "resource": null
+      }
+    ],
+    "enqueued": false,
+    "receipt": "Dispatch for coder_a staged (pass); host rechecks before enqueue.",
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "note": "Feature A only: add IsHash validator to dirty_equals/_other.py, export it from dirty_equals/__init__.py (import line + __all__), and add tests in tests/test_other.py. Do NOT touch IsRegex (coder_b owns it). Requirements: IsHash(algorithm) accepts algorithm names md5, sha1, sha224, sha256, sha384, sha512 (case-insensitive lookup); equals() returns True only for str inputs whose length matches the algorithm digest size and which contain only hex chars; non-str inputs return False. Repr must preserve the user-provided case: repr(IsHash('md5')) == \"IsHash('md5')\" — pass the raw algorithm string to super().__init__ so the base repr renders it. Unknown algorithm should raise ValueError at construction. Keep existing tests in tests/test_other.py unchanged (append only). Run `python -m pytest tests/test_other.py -q` and report.",
+      "requires": [
+        "base:runtime"
+      ],
+      "revision": "fe9fa31651f5ea9232574420d69ce84a6d9b5234ef4fc063b234157e54de76c6",
+      "scope": "local/coder_a",
+      "to_role": "coder_a",
+      "writes": [
+        {
+          "kind": "definition",
+          "path": "dirty_equals/_other.py",
+          "symbol": "IsHash"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsHash"
+        }
+      ]
+    }
+  },
+  {
+    "status": "pass",
+    "findings": [
+      {
+        "verdict": "pass",
+        "code": "registered_contract_valid",
+        "resource": null
+      }
+    ],
+    "enqueued": false,
+    "receipt": "Dispatch for coder_b staged (pass); host rechecks before enqueue.",
+    "route": "proposal",
+    "sender": 0,
+    "proposal": {
+      "note": "Feature B only: add IsRegex matcher to dirty_equals/_other.py, export it from dirty_equals/__init__.py (import line + __all__), and add tests in tests/test_other.py. Do NOT touch IsHash (coder_a owns it). Requirements: IsRegex(pattern, flags=0) compiles the pattern once in __init__ (re.compile(pattern, flags)); equals(other) returns bool(self.regex.fullmatch(other)) for str inputs, False for non-str (catch TypeError). Repr must match constructor call format: without flags -> repr(IsRegex(r'^\\d+$')) == \"IsRegex('^\\\\\\\\d+$')\"; with flags -> repr(IsRegex(r'^[a-z]+$', re.IGNORECASE)) == \"IsRegex('^[a-z]+$', re.IGNORECASE)\" i.e. pass flags positionally to super().__init__ only when flags != 0, and omit entirely when flags == 0. Use the flags value's repr (repr(re.RegexFlag) gives 're.IGNORECASE'). Keep existing tests in tests/test_other.py unchanged (append only). Run `python -m pytest tests/test_other.py -q` and report.",
+      "requires": [
+        "base:runtime"
+      ],
+      "revision": "00a72040e6b6ff33808a03a98003fa37539ce3484c7a823dbdb6663ade5893bb",
+      "scope": "local/coder_b",
+      "to_role": "coder_b",
+      "writes": [
+        {
+          "kind": "definition",
+          "path": "dirty_equals/_other.py",
+          "symbol": "IsRegex"
+        },
+        {
+          "kind": "export",
+          "path": "dirty_equals/__init__.py",
+          "symbol": "IsRegex"
+        }
+      ]
+    }
+  },
+  {
+    "route": "publish",
+    "status": "pass",
+    "role": "coder_a",
+    "enqueued": true,
+    "receipt": "Message queued to aid 1.",
+    "contract_version": "fe9fa31651f5ea9232574420d69ce84a6d9b5234ef4fc063b234157e54de76c6"
+  },
+  {
+    "route": "publish",
+    "status": "pass",
+    "role": "coder_b",
+    "enqueued": true,
+    "receipt": "Message queued to aid 2.",
+    "contract_version": "00a72040e6b6ff33808a03a98003fa37539ce3484c7a823dbdb6663ade5893bb"
+  },
+  {
+    "route": "batch",
+    "status": "sealed",
+    "roles": [
+      "coder_a",
+      "coder_b"
+    ]
+  }
+]

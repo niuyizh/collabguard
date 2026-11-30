@@ -1,0 +1,328 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214e..bb7d4aa 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsCreditCard, IsJson, IsPhoneNumber, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -69,6 +69,8 @@ __all__ = (
+     'FunctionCheck',
+     'IsJson',
+     'IsUUID',
++    'IsPhoneNumber',
++    'IsCreditCard',
+     # strings
+     'IsStr',
+     'IsBytes',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b8379..4452e05 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,5 +1,6 @@
+ import json
+-from typing import Any, Callable, TypeVar, overload
++import re
++from typing import Any, Callable, Optional, TypeVar, Union, overload
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+@@ -145,3 +146,135 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++class IsPhoneNumber(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid phone number, optionally checking a specific country.
++    """
++
++    def __init__(self, country_code: Optional[str] = None):
++        """
++        Args:
++            country_code: The two-letter country code to check the phone number against, if omitted,
++                any valid international phone number is accepted.
++
++        ```py title="IsPhoneNumber"
++        from dirty_equals import IsPhoneNumber
++
++        assert '+1-555-123-4567' == IsPhoneNumber()
++        assert '555-123-4567' == IsPhoneNumber('US')
++        assert '+1-555-123-4567' == IsPhoneNumber('US')
++        assert '020 7946 0958' == IsPhoneNumber('GB')
++        assert '+44 20 7946 0958' == IsPhoneNumber('GB')
++        assert '555-123-4567' != IsPhoneNumber('GB')
++        ```
++        """
++        self.country_code = country_code.upper() if country_code is not None else None
++        super().__init__(plain_repr('*') if country_code is None else country_code)
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++        digits = re.sub(r'\D', '', other)
++        if not digits:
++            return False
++
++        if self.country_code == 'US':
++            return self._is_us(other, digits)
++        elif self.country_code == 'GB':
++            return self._is_gb(other, digits)
++        else:
++            return self._is_generic(other, digits)
++
++    @staticmethod
++    def _is_us(other: str, digits: str) -> bool:
++        if other.strip().startswith('+'):
++            # international format, must use the +1 country code
++            return digits.startswith('1') and len(digits) == 11
++        return len(digits) == 10
++
++    @staticmethod
++    def _is_gb(other: str, digits: str) -> bool:
++        if other.strip().startswith('+'):
++            # international format, must use the +44 country code
++            return digits.startswith('44') and 11 <= len(digits) <= 13
++        # national format, must start with a trunk 0
++        return digits.startswith('0') and 10 <= len(digits) <= 11
++
++    @staticmethod
++    def _is_generic(other: str, digits: str) -> bool:
++        if not other.strip().startswith('+'):
++            return False
++        # +country_code followed by 7-15 digits
++        return 8 <= len(digits) <= 16
++
++
++class IsCreditCard(DirtyEquals[Union[str, int]]):
++    """
++    A class that checks if a value is a valid credit card number, optionally checking a specific issuer.
++    """
++
++    def __init__(self, issuer: Optional[str] = None):
++        """
++        Args:
++            issuer: The card issuer to check, one of `'Visa'`, `'Mastercard'` or `'AmericanExpress'`,
++                if omitted, any valid credit card number is accepted.
++
++        ```py title="IsCreditCard"
++        from dirty_equals import IsCreditCard
++
++        assert '4111111111111111' == IsCreditCard()
++        assert '4111111111111111' == IsCreditCard('Visa')
++        assert 4111111111111111 == IsCreditCard('Visa')
++        assert '4111 1111 1111 1111' == IsCreditCard('Visa')
++        assert '5555555555554444' == IsCreditCard('Mastercard')
++        assert '378282246310005' == IsCreditCard('AmericanExpress')
++        assert '4111111111111111' != IsCreditCard('Mastercard')
++        ```
++        """
++        self.issuer = issuer
++        super().__init__(plain_repr('*') if issuer is None else issuer)
++
++    def equals(self, other: Any) -> bool:
++        if isinstance(other, bool):
++            return False
++        elif isinstance(other, int):
++            number = str(other)
++        elif isinstance(other, str):
++            number = re.sub(r'[\s-]', '', other)
++        else:
++            return False
++
++        if not number.isdigit() or not 12 <= len(number) <= 19:
++            return False
++        if not self._luhn(number):
++            return False
++
++        if self.issuer is None:
++            return True
++        return self._matches_issuer(number)
++
++    def _matches_issuer(self, number: str) -> bool:
++        if self.issuer == 'Visa':
++            return number.startswith('4') and len(number) in (13, 16, 19)
++        elif self.issuer == 'Mastercard':
++            return len(number) == 16 and (
++                number.startswith(('51', '52', '53', '54', '55')) or 2221 <= int(number[:4]) <= 2720
++            )
++        elif self.issuer == 'AmericanExpress':
++            return len(number) == 15 and number.startswith(('34', '37'))
++        else:
++            return False
++
++    @staticmethod
++    def _luhn(number: str) -> bool:
++        total = 0
++        for i, digit in enumerate(reversed(number)):
++            n = int(digit)
++            if i % 2 == 1:
++                n *= 2
++                if n > 9:
++                    n -= 9
++            total += n
++        return total % 10 == 0
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c8..db124df 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -8,6 +8,10 @@
+ 
+ ::: dirty_equals.IsUUID
+ 
++::: dirty_equals.IsPhoneNumber
++
++::: dirty_equals.IsCreditCard
++
+ ::: dirty_equals.AnyThing
+ 
+ ::: dirty_equals.IsOneOf
+diff --git a/tests/test_credit_card.py b/tests/test_credit_card.py
+new file mode 100644
+index 0000000..97169c6
+--- /dev/null
++++ b/tests/test_credit_card.py
+@@ -0,0 +1,61 @@
++import pytest
++
++from dirty_equals import IsCreditCard
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('4111111111111111', IsCreditCard()),
++        ('4111111111111111', IsCreditCard),
++        (4111111111111111, IsCreditCard()),
++        ('4111 1111 1111 1111', IsCreditCard()),
++        ('4111-1111-1111-1111', IsCreditCard()),
++        ('5555555555554444', IsCreditCard()),
++        ('378282246310005', IsCreditCard()),
++        ('6011111111111117', IsCreditCard()),
++        ('4111111111111111', IsCreditCard('Visa')),
++        (4111111111111111, IsCreditCard('Visa')),
++        ('4111 1111 1111 1111', IsCreditCard('Visa')),
++        ('5555555555554444', IsCreditCard('Mastercard')),
++        ('5105105105105100', IsCreditCard('Mastercard')),
++        ('378282246310005', IsCreditCard('AmericanExpress')),
++        ('371449635398431', IsCreditCard('AmericanExpress')),
++    ],
++)
++def test_is_credit_card_true(other, dirty):
++    assert other == dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('4111111111111112', IsCreditCard()),
++        ('1234567890123456', IsCreditCard()),
++        ('foobar', IsCreditCard()),
++        (None, IsCreditCard()),
++        ([], IsCreditCard()),
++        (4111111111111112, IsCreditCard()),
++        ('4111111111111111', IsCreditCard('Mastercard')),
++        ('5555555555554444', IsCreditCard('Visa')),
++        ('378282246310005', IsCreditCard('Visa')),
++        ('4111111111111111', IsCreditCard('AmericanExpress')),
++        ('4111111111111111', IsCreditCard('visa')),
++        ('4111111111111111', IsCreditCard('American Express')),
++        ('4111111111111111', IsCreditCard('Unknown')),
++    ],
++)
++def test_is_credit_card_false(other, dirty):
++    assert other != dirty
++
++
++def test_is_credit_card_repr():
++    is_card = IsCreditCard()
++    with pytest.raises(AssertionError):
++        assert 'foobar' == is_card
++    assert str(is_card) == 'IsCreditCard(*)'
++
++    is_visa = IsCreditCard('Visa')
++    with pytest.raises(AssertionError):
++        assert 'foobar' == is_visa
++    assert str(is_visa) == "IsCreditCard('Visa')"
+diff --git a/tests/test_phone_number.py b/tests/test_phone_number.py
+new file mode 100644
+index 0000000..b7936c9
+--- /dev/null
++++ b/tests/test_phone_number.py
+@@ -0,0 +1,70 @@
++import pytest
++
++from dirty_equals import IsPhoneNumber
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('+1-555-123-4567', IsPhoneNumber()),
++        ('+1-555-123-4567', IsPhoneNumber),
++        ('+44 20 7946 0958', IsPhoneNumber()),
++        ('+33 1 42 68 53 00', IsPhoneNumber()),
++        ('+49 30 12345678', IsPhoneNumber()),
++        ('+81 3 1234 5678', IsPhoneNumber()),
++        ('555-123-4567', IsPhoneNumber('US')),
++        ('+1-555-123-4567', IsPhoneNumber('US')),
++        ('(555) 123-4567', IsPhoneNumber('US')),
++        ('555.123.4567', IsPhoneNumber('US')),
++        ('555 123 4567', IsPhoneNumber('US')),
++        ('5551234567', IsPhoneNumber('US')),
++        ('555-123-4567', IsPhoneNumber('us')),
++        ('020 7946 0958', IsPhoneNumber('GB')),
++        ('+44 20 7946 0958', IsPhoneNumber('GB')),
++        ('02079460958', IsPhoneNumber('GB')),
++        ('020 7946 0958', IsPhoneNumber('gb')),
++        ('+33 1 42 68 53 00', IsPhoneNumber('FR')),
++        ('+49 30 12345678', IsPhoneNumber('DE')),
++        ('+81 3 1234 5678', IsPhoneNumber('JP')),
++    ],
++)
++def test_is_phone_number_true(other, dirty):
++    assert other == dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        (1234567890, IsPhoneNumber()),
++        (1234567890, IsPhoneNumber('US')),
++        (None, IsPhoneNumber()),
++        (None, IsPhoneNumber('US')),
++        ([], IsPhoneNumber()),
++        (['555-123-4567'], IsPhoneNumber('US')),
++        ('', IsPhoneNumber()),
++        ('foobar', IsPhoneNumber()),
++        ('555-123-4567', IsPhoneNumber()),
++        ('555-123-4567', IsPhoneNumber('GB')),
++        ('+1-555-123-4567', IsPhoneNumber('GB')),
++        ('020 7946 0958', IsPhoneNumber('US')),
++        ('+44 20 7946 0958', IsPhoneNumber('US')),
++        ('555-123-45678', IsPhoneNumber('US')),
++        ('+1-555-123-45678', IsPhoneNumber('US')),
++        ('020 7946 0958', IsPhoneNumber('FR')),
++        ('+1 555', IsPhoneNumber('FR')),
++    ],
++)
++def test_is_phone_number_false(other, dirty):
++    assert other != dirty
++
++
++def test_is_phone_number_repr():
++    is_phone = IsPhoneNumber()
++    with pytest.raises(AssertionError):
++        assert 'foobar' == is_phone
++    assert str(is_phone) == 'IsPhoneNumber(*)'
++
++    is_phone_us = IsPhoneNumber('US')
++    with pytest.raises(AssertionError):
++        assert 'foobar' == is_phone_us
++    assert str(is_phone_us) == "IsPhoneNumber('US')"

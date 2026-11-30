@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "run_id": "hash-regex-team-staged18-i240000-generous-verified-r1-4a5f34f5",
+  "task": "hash-regex",
+  "features": [
+    7,
+    8
+  ],
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "base_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "image_id": "sha256:a46ada7ecc1c2fd6fe16ba938974e2168627e734fa9a843eae7f2c0517db7077",
+  "max_requests": null,
+  "max_total_tokens": 600000,
+  "role_token_limits": {
+    "integrator": 240000,
+    "coder_a": 180000,
+    "coder_b": 180000
+  },
+  "reclaim_coder_tokens": false,
+  "max_output_tokens_per_request": 2048,
+  "max_cost_cny": null,
+  "timeout_seconds": 2700,
+  "max_total_output_tokens": null,
+  "conservative_cost_cny": null,
+  "framework": {
+    "status": "stopped",
+    "reason": "step limit reached: 18 steps",
+    "tokens": 527673
+  },
+  "requests": 52,
+  "requests_denied": null,
+  "retries": 0,
+  "elapsed_seconds": 117.345,
+  "head_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "generation_elapsed_seconds": 114.53,
+  "working_tree_clean": false,
+  "handoffs": {
+    "coder_a": "c4ee97cce3ca5cf9040fea567447211d98d9bd94",
+    "coder_b": "bf20d86c3692911a7ec2f05c859565946b14fc15"
+  },
+  "requests_by_phase": null,
+  "phase_limits": null,
+  "candidate_inventory": {
+    "coder_a": "coder_a: complete patch from commit c4ee97cce3ca5cf9040fea567447211d98d9bd94 at /tmp/opencollab-coder_a-candidate.patch. Apply all changes from the common base. Do not also cherry-pick this role's commits. Validate the implementation and fix conflicts.",
+    "coder_b": "coder_b: temporary candidate at /tmp/opencollab-coder_b-candidate.patch. Apply all changes from the common base. Do not also cherry-pick this role's commits. Validate the implementation and fix conflicts."
+  },
+  "stage_errors": {},
+  "token_reallocation": null,
+  "host_dispatch_receipts": {
+    "coder_a": "Message queued to aid 1.",
+    "coder_b": "Message queued to aid 2."
+  },
+  "verified_delivery": {
+    "review": {
+      "status": "frozen",
+      "sha256": "97819330a2e79eb893805257c44e546e5bd69c22972b530d0778773918439a5a"
+    },
+    "attempts": [
+      {
+        "role": "coder_a",
+        "protected_test_paths": [
+          "tests/test_other.py"
+        ]
+      },
+      {
+        "role": "coder_b",
+        "protected_test_paths": [
+          "tests/test_other.py"
+        ]
+      }
+    ],
+    "saved_commit": null,
+    "final_capture_matches_verification": false,
+    "buffered_notes": [
+      {
+        "role": "coder_a",
+        "summary": "IsHash interface contract",
+        "content": "Coder A: feature 7 (IsHash) contract.\n\nFiles: dirty_equals/_other.py (new class `IsHash`, plus `import hashlib`, `import string`), dirty_equals/__init__.py (export `IsHash`), docs/types/other.md (`::: dirty_equals.IsHash`), tests/test_other.py (new IsHash tests).\n\nAPI: `IsHash(algorithm: str)`; equals() True iff other is str of length `hashlib.new(algorithm).digest_size * 2` with only hex chars (case-insensitive hex, algorithm name case-insensitive for lookup); non-str -> False; unknown algorithm -> ValueError -> False via DirtyEquals.__eq__. repr: `IsHash('md5')` preserving user case. Focused check: `python -m pytest tests/test_other.py -q`."
+      },
+      {
+        "role": "coder_b",
+        "summary": "IsRegex interface contract",
+        "content": "Coder B contract for feature 8 (IsRegex):\n\nFiles: dirty_equals/_other.py (new class), dirty_equals/__init__.py (export + __all__ entry under \"# other\"), docs/types/other.md (added `::: dirty_equals.IsRegex`), tests/test_other.py (new tests appended).\n\nPublic signature:\n  class IsRegex(DirtyEquals[str]):\n      def __init__(self, pattern: Union[str, Pattern[str]], flags: int = 0)\n      def equals(self, other: Any) -> bool\n\nBehavior: pattern compiled once in __init__ via re.compile(pattern, flags); a pre-compiled Pattern is used as-is. equals() -> False for non-str, else re.fullmatch(other) is not None. Repr: `IsRegex('pattern')` when flags==0, `IsRegex('pattern', flags)` otherwise (flags passed positionally to DirtyEquals.__init__).\n\nNo existing classes modified; only additive changes, so it should merge cleanly with coder_a's work. Focused check: `pytest tests/test_other.py -q`."
+      }
+    ]
+  },
+  "containers": {
+    "integrator": "85f8a2fac5d647423ef676ea48d4eb0be623be542830b77b96686f80e23431ff",
+    "coder_a": "56ee0981cc2cb3a6ae5fdc0fc0655ece6bc702a1090e9749ccca25b3e1153d7e",
+    "coder_b": "d499d0a7be01157f67730fae10ca7ef6eb4b6723b2c870ca679f996eb17aa012"
+  },
+  "capture_errors": {},
+  "evaluations": [
+    {
+      "feature": 7,
+      "tests_started": true,
+      "passed": false
+    },
+    {
+      "feature": 8,
+      "tests_started": true,
+      "passed": true
+    }
+  ],
+  "diagnostic_evaluations": [
+    {
+      "feature": 7,
+      "tests_started": true,
+      "passed": false
+    },
+    {
+      "feature": 8,
+      "tests_started": true,
+      "passed": true
+    }
+  ],
+  "budget_backend": "opencollab_native",
+  "max_steps_per_seat": 18
+}

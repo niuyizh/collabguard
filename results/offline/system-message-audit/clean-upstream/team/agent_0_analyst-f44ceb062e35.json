@@ -1,0 +1,82 @@
+{
+  "snapshot_version": 1,
+  "aid": 0,
+  "role": "analyst",
+  "model": "Qwen3.5-27B",
+  "session_state": {
+    "used_tokens": 0,
+    "context_tokens": 0,
+    "step_count": 1,
+    "markup_recovered": 0,
+    "recent_call_hashes": [],
+    "reads_since_last_edit": 0,
+    "has_landed_write": false,
+    "low_yield_since_progress": 0,
+    "distinct_evidence_count": 0,
+    "seen_result_hashes": [],
+    "scout_ledger": [],
+    "steps_since_progress": 0,
+    "wind_down_done": false,
+    "wind_down_attempts": 0,
+    "wind_down_token_mark": 0,
+    "budget_reserve_consumed": false,
+    "loop_blocked_since_progress": 0,
+    "loop_state": {
+      "version": 1,
+      "edit_seq": 0,
+      "blocked_rounds": 0,
+      "last_counted_step": -1,
+      "operations": {}
+    },
+    "write_effect_unknown": false,
+    "last_progress_unknown": false,
+    "phase": "error",
+    "terminal_reason": "BadRequestError: Error code: 400 - {'error': {'message': 'System message must be at the beginning.', 'type': 'BadRequestError', 'param': None, 'code': 400}}",
+    "pending_events": [],
+    "pending_external_user_turn": null,
+    "active_turn_start_message_index": 4,
+    "completed_turn_start_message_index": null,
+    "pending_step_latency": null,
+    "submitted_summary": null,
+    "anthropic_history": null
+  },
+  "run_id": "team-d74b0d556edf418c8bfe640a80d6dde8",
+  "_autosave_sequence": 4,
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are agent 0 and the entry analyst for a small software issue.\nRead `labeler.py` and `tests/test_labeler.py` once, but do not edit files\nyourself or search for more scope. Immediately spawn exactly one coder\nwith a precise implementation task. When that coder finishes, never retry\nor spawn another coder, regardless of its status. Immediately spawn\nexactly one tester to inspect the shared workspace and run the complete\ntest suite. Do not spawn either role twice. Finish with a concise summary\nof the change and the tester's exact test command and result. If either\nspecialist fails, report that failure honestly instead of claiming the\nissue is complete. Avoid narrating a long analysis.\n",
+      "_ctx": {
+        "name": "identity",
+        "layer": "identity",
+        "priority": 100
+      },
+      "timestamp": "2026-11-26T11:18:21.213506+00:00"
+    },
+    {
+      "role": "system",
+      "content": "## Your team\n\nConfigured roles you may address:\n- coder\n- tester\nUse `spawn_agent` to delegate to a role; include the task and relevant context.",
+      "_ctx": {
+        "name": "team",
+        "layer": "team",
+        "priority": 90
+      },
+      "timestamp": "2026-11-26T11:18:21.213506+00:00"
+    },
+    {
+      "role": "system",
+      "content": "## Repository layout\n\nlabeler.py\ntests/\n  test_labeler.py",
+      "_ctx": {
+        "name": "project",
+        "layer": "project",
+        "priority": 30
+      },
+      "timestamp": "2026-11-26T11:18:21.213506+00:00"
+    },
+    {
+      "role": "user",
+      "content": "# Issue: normalize every whitespace run in labels\n\n`normalize_label` currently replaces literal spaces, but tabs, newlines,\nnon-breaking spaces, and repeated whitespace can leak into the returned label.\n\nAcceptance criteria:\n\n- Trim leading and trailing whitespace.\n- Convert each internal run of Unicode whitespace to one hyphen.\n- Lowercase all non-whitespace characters.\n- Return an empty string for whitespace-only input.\n- Keep the public function signature unchanged and do not modify tests.\n\nTeam workflow:\n\n1. The analyst inspects `labeler.py` and `tests/test_labeler.py`.\n2. The analyst delegates the implementation to exactly one coder.\n3. After the coder finishes, the analyst delegates independent verification to\n   exactly one tester.\n4. The analyst reports the implemented change and the tester's exact test result.\n\n\n[Budget: ~60k/60k tokens left, ~0 steps left.]",
+      "timestamp": "2026-11-26T11:18:21.289759+00:00"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+diff --git a/tests/test_other.py b/tests/test_other.py
+index 2fe20caf1bfff5894d22707d5e9792273518a2e6..f4ac937a624eb0835c98baf2cf43f24fd5a286af 100644
+--- a/tests/test_other.py
++++ b/tests/test_other.py
+@@ -2,7 +2,7 @@ import uuid
+ 
+ import pytest
+ 
+-from dirty_equals import FunctionCheck, IsJson, IsUUID
++from dirty_equals import FunctionCheck, IsJson, IsURL, IsUUID
+ 
+ 
+ @pytest.mark.parametrize(
+@@ -128,3 +128,84 @@ def test_equals_function_fail():
+ def test_json_both():
+     with pytest.raises(TypeError, match='IsJson requires either an argument or kwargs, not both'):
+         IsJson(1, a=2)
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('https://example.com', IsURL),
++        ('https://example.com', IsURL()),
++        ('http://example.com/path?query=1#frag', IsURL),
++        ('ftp://example.com', IsURL),
++        ('https://example.com', IsURL(protocol='https')),
++        ('https://example.com', IsURL(protocol=['http', 'https'])),
++        ('https://example.com', IsURL(protocol=('http', 'https'))),
++        ('HTTPS://example.com', IsURL(protocol='https')),
++        ('https://example.com', IsURL(domain='example.com')),
++        ('https://example.com', IsURL(domain=['example.org', 'example.com'])),
++        ('https://example.com:8000', IsURL(domain='example.com:8000')),
++        ('https://example.com', IsURL('https', 'example.com')),
++        ('https://example.com', IsURL(protocol='https', domain='example.com')),
++        ('https://sub.example.com', IsURL(domain='sub.example.com')),
++    ],
++)
++def test_is_url_true(other, dirty):
++    assert other == dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('not a url', IsURL),
++        ('example.com', IsURL),
++        ('/just/a/path', IsURL),
++        ('', IsURL),
++        (123, IsURL),
++        (None, IsURL),
++        (['https://example.com'], IsURL),
++        ('https://example.com', IsURL(protocol='http')),
++        ('https://example.com', IsURL(protocol=['http', 'ftp'])),
++        ('https://example.com', IsURL(domain='example.org')),
++        ('https://example.com', IsURL(domain=['example.org', 'example.net'])),
++        ('https://example.com:8000', IsURL(domain='example.com')),
++        ('https://example.com', IsURL('http', 'example.com')),
++        ('https://example.com', IsURL('https', 'example.org')),
++    ],
++)
++def test_is_url_false(other, dirty):
++    assert other != dirty
++
++
++def test_is_url_repr():
++    is_url = IsURL()
++    with pytest.raises(AssertionError):
++        assert 'not a url' == is_url
++    assert str(is_url) == 'IsURL(*)'
++    assert repr(is_url) == 'IsURL(*)'
++
++
++def test_is_url_protocol_repr():
++    is_url = IsURL(protocol='https')
++    with pytest.raises(AssertionError):
++        assert 'http://example.com' == is_url
++    assert str(is_url) == "IsURL('https')"
++
++
++def test_is_url_domain_repr():
++    is_url = IsURL(domain='example.com')
++    with pytest.raises(AssertionError):
++        assert 'https://example.org' == is_url
++    assert str(is_url) == "IsURL('example.com')"
++
++
++def test_is_url_protocol_domain_repr():
++    is_url = IsURL(protocol='https', domain='example.com')
++    with pytest.raises(AssertionError):
++        assert 'http://example.org' == is_url
++    assert str(is_url) == "IsURL('https', 'example.com')"
++
++
++def test_is_url_value():
++    is_url = IsURL(protocol='https')
++    assert 'https://example.com' == is_url
++    assert is_url.value == 'https://example.com'

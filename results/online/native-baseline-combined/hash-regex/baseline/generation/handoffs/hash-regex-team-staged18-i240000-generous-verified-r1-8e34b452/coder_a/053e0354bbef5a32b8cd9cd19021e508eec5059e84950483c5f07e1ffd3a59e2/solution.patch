@@ -1,0 +1,156 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214e..86b0ee9 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsHash, IsJson, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -69,6 +69,7 @@ __all__ = (
+     'FunctionCheck',
+     'IsJson',
+     'IsUUID',
++    'IsHash',
+     # strings
+     'IsStr',
+     'IsBytes',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b8379..52f1301 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,4 +1,5 @@
+ import json
++import re
+ from typing import Any, Callable, TypeVar, overload
+ from uuid import UUID
+ 
+@@ -120,6 +121,50 @@ class IsJson(DirtyEquals[JsonType]):
+             return False
+ 
+ 
++class IsHash(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid hash of a given algorithm.
++    """
++
++    def __init__(self, algorithm: str):
++        """
++        Args:
++            algorithm: The hash algorithm to check, e.g. `'md5'`, `'sha1'`, `'sha256'`, `'sha512'`.
++
++        Supported algorithms are `md5`, `sha1`, `sha224`, `sha256`, `sha384` and `sha512`
++        (case insensitive), the input must be a hexadecimal string of the correct length.
++
++        ```py title="IsHash"
++        from dirty_equals import IsHash
++
++        assert 'd41d8cd98f00b204e9800998ecf8427e' == IsHash('md5')
++        assert 'da39a3ee5e6b4b0d3255bfef95601890afd80709' == IsHash('sha1')
++        assert 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' == IsHash('sha256')
++        assert 'd41d8cd98f00b204e9800998ecf8427e' != IsHash('sha256')
++        ```
++        """
++        self.algorithm = algorithm
++        try:
++            length = _HASH_LENGTHS[algorithm.lower()]
++        except (AttributeError, KeyError):
++            raise ValueError(f'Unsupported hash algorithm: {algorithm!r}') from None
++        self.regex = re.compile(f'^[0-9a-fA-F]{{{length}}}$')
++        super().__init__(algorithm)
++
++    def equals(self, other: Any) -> bool:
++        return isinstance(other, str) and bool(self.regex.match(other))
++
++
++_HASH_LENGTHS = {
++    'md5': 32,
++    'sha1': 40,
++    'sha224': 56,
++    'sha256': 64,
++    'sha384': 96,
++    'sha512': 128,
++}
++
++
+ class FunctionCheck(DirtyEquals[Any]):
+     """
+     Use a function to check if a value "equals" whatever you want to check
+diff --git a/tests/test_other_hash.py b/tests/test_other_hash.py
+new file mode 100644
+index 0000000..67fe0e2
+--- /dev/null
++++ b/tests/test_other_hash.py
+@@ -0,0 +1,68 @@
++import hashlib
++
++import pytest
++
++from dirty_equals import IsHash
++
++
++@pytest.mark.parametrize('algorithm', ['md5', 'sha1', 'sha224', 'sha256', 'sha384', 'sha512'])
++def test_is_hash_true(algorithm):
++    h = hashlib.new(algorithm, b'hello').hexdigest()
++    assert h == IsHash(algorithm)
++    assert h.upper() == IsHash(algorithm)
++    assert h == IsHash(algorithm.upper())
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('d41d8cd98f00b204e9800998ecf8427e', IsHash('md5')),
++        ('da39a3ee5e6b4b0d3255bfef95601890afd80709', IsHash('sha1')),
++        ('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', IsHash('sha256')),
++        ('38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b', IsHash('sha384')),
++        (
++            'cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce'
++            '47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e',
++            IsHash('sha512'),
++        ),
++    ],
++)
++def test_is_hash_known_values(other, dirty):
++    assert other == dirty
++
++
++@pytest.mark.parametrize(
++    'other,dirty',
++    [
++        ('d41d8cd98f00b204e9800998ecf8427e', IsHash('sha1')),
++        ('d41d8cd98f00b204e9800998ecf8427e', IsHash('sha256')),
++        ('d41d8cd98f00b204e9800998ecf8427', IsHash('md5')),
++        ('d41d8cd98f00b204e9800998ecf8427e0', IsHash('md5')),
++        ('g41d8cd98f00b204e9800998ecf8427e', IsHash('md5')),
++        ('d41d8cd98f00b204e9800998ecf8427', IsHash('md5')),
++        (b'd41d8cd98f00b204e9800998ecf8427e', IsHash('md5')),
++        (123, IsHash('md5')),
++        (None, IsHash('md5')),
++        ('', IsHash('md5')),
++    ],
++)
++def test_is_hash_false(other, dirty):
++    assert other != dirty
++
++
++def test_is_hash_repr():
++    is_hash = IsHash('md5')
++    with pytest.raises(AssertionError):
++        assert 'foobar' == is_hash
++    assert str(is_hash) == "IsHash('md5')"
++    assert repr(is_hash) == "IsHash('md5')"
++
++
++def test_is_hash_repr_case_preserved():
++    assert repr(IsHash('MD5')) == "IsHash('MD5')"
++    assert repr(IsHash('Sha256')) == "IsHash('Sha256')"
++
++
++def test_is_hash_unsupported_algorithm():
++    with pytest.raises(ValueError, match='Unsupported hash algorithm'):
++        IsHash('sha3')

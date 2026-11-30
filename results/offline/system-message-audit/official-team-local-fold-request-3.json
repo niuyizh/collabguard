@@ -1,0 +1,85 @@
+{
+  "case": "official-team-local-fold",
+  "method": "POST",
+  "path": "/v1/chat/completions",
+  "headers": {
+    "Authorization": "Bearer <REDACTED>",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are agent 0 and the entry analyst for a small software issue.\nRead `labeler.py` and `tests/test_labeler.py` once, but do not edit files\nyourself or search for more scope. Immediately spawn exactly one coder\nwith a precise implementation task. When that coder finishes, never retry\nor spawn another coder, regardless of its status. Immediately spawn\nexactly one tester to inspect the shared workspace and run the complete\ntest suite. Do not spawn either role twice. Finish with a concise summary\nof the change and the tester's exact test command and result. If either\nspecialist fails, report that failure honestly instead of claiming the\nissue is complete. Avoid narrating a long analysis.\n\n\n## Your team\n\nConfigured roles you may address:\n- coder\n- tester\nUse `spawn_agent` to delegate to a role; include the task and relevant context.\n\n## Repository layout\n\nlabeler.py\ntests/\n  test_labeler.py"
+      },
+      {
+        "role": "user",
+        "content": "# Issue: normalize every whitespace run in labels\n\n`normalize_label` currently replaces literal spaces, but tabs, newlines,\nnon-breaking spaces, and repeated whitespace can leak into the returned label.\n\nAcceptance criteria:\n\n- Trim leading and trailing whitespace.\n- Convert each internal run of Unicode whitespace to one hyphen.\n- Lowercase all non-whitespace characters.\n- Return an empty string for whitespace-only input.\n- Keep the public function signature unchanged and do not modify tests.\n\nTeam workflow:\n\n1. The analyst inspects `labeler.py` and `tests/test_labeler.py`.\n2. The analyst delegates the implementation to exactly one coder.\n3. After the coder finishes, the analyst delegates independent verification to\n   exactly one tester.\n4. The analyst reports the implemented change and the tester's exact test result.\n\n\n[Budget: ~60k/60k tokens left, ~0 steps left.]"
+      }
+    ],
+    "model": "Qwen3.5-27B",
+    "max_tokens": 128,
+    "temperature": 0.2,
+    "tool_choice": "auto",
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "file_read",
+          "description": "Read a file's content. Supports reading specific line ranges. Returns content with line numbers. On large files, prefer a ranged read (offset/limit) over reading the whole file. Distill as you read: after a read, write one line of what you learned before your next tool call \u2014 never send a tool call with an empty reply. Old reads are later cleared to a stub naming what you already read (e.g. '[...file_read foo.py lines 1-100...]'); trust that stub plus your own notes and do NOT re-read the same range to reconfirm what you already saw.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "File path relative to workspace."
+              },
+              "offset": {
+                "type": "integer",
+                "description": "Start line (1-based). Pair with limit to read a slice \u2014 e.g. the lines around a grep hit."
+              },
+              "limit": {
+                "type": "integer",
+                "description": "Max lines to read (default 500). For large files prefer a small window (~60-120) over the full default."
+              }
+            },
+            "required": [
+              "path"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "spawn_agent",
+          "description": "Spawn a specialist agent to work on a task. You will pause until the agent finishes, then its result is delivered straight back to you as this tool call's result \u2014 so you can act on it in the same turn. Spawn several at once to run them in parallel; you resume when all are done. The roles you may spawn are listed in your team context; a team with an open topology also accepts a custom role name.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "description": "The specialist role (e.g., 'coder', 'analyst', 'reviewer')."
+              },
+              "task": {
+                "type": "string",
+                "description": "Detailed task description for the agent."
+              },
+              "context": {
+                "type": "string",
+                "description": "Findings / file excerpts / constraints you already have. Pass it so the specialist needn't re-discover what you know."
+              }
+            },
+            "required": [
+              "role",
+              "task"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  }
+}

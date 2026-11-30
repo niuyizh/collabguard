@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "run_id": "phone-card-team-staged18-i240000-generous-verified-r1-2b412e56",
+  "task": "phone-card",
+  "features": [
+    5,
+    6
+  ],
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "base_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "image_id": "sha256:a46ada7ecc1c2fd6fe16ba938974e2168627e734fa9a843eae7f2c0517db7077",
+  "max_requests": null,
+  "max_total_tokens": 600000,
+  "role_token_limits": {
+    "integrator": 240000,
+    "coder_a": 180000,
+    "coder_b": 180000
+  },
+  "reclaim_coder_tokens": false,
+  "max_output_tokens_per_request": 2048,
+  "max_cost_cny": null,
+  "timeout_seconds": 2700,
+  "max_total_output_tokens": null,
+  "conservative_cost_cny": null,
+  "framework": {
+    "status": "stopped",
+    "reason": "step limit reached: 18 steps",
+    "tokens": 348807
+  },
+  "requests": 43,
+  "requests_denied": null,
+  "retries": 0,
+  "elapsed_seconds": 104.598,
+  "head_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "generation_elapsed_seconds": 101.323,
+  "working_tree_clean": false,
+  "handoffs": {
+    "coder_a": "cf48af27c8b90dcfa5547e3dfe48548698b440d0",
+    "coder_b": "097c2175678054c5dcc9a1961d18e513b308df09"
+  },
+  "requests_by_phase": null,
+  "phase_limits": null,
+  "candidate_inventory": {
+    "coder_a": "coder_a: complete patch from commit cf48af27c8b90dcfa5547e3dfe48548698b440d0 at /tmp/opencollab-coder_a-candidate.patch. Apply all changes from the common base. Do not also cherry-pick this role's commits. Validate the implementation and fix conflicts.",
+    "coder_b": "coder_b: complete patch from commit 097c2175678054c5dcc9a1961d18e513b308df09 at /tmp/opencollab-coder_b-candidate.patch. Apply all changes from the common base. Do not also cherry-pick this role's commits. Validate the implementation and fix conflicts."
+  },
+  "stage_errors": {},
+  "token_reallocation": null,
+  "host_dispatch_receipts": {
+    "coder_a": "Message queued to aid 1.",
+    "coder_b": "Message queued to aid 2."
+  },
+  "verified_delivery": {
+    "review": {
+      "status": "frozen",
+      "sha256": "cad1f4e8a92a35d5bbabf5087f88831044e6dd67d9e32d26f20292d4e7e9f19f"
+    },
+    "attempts": [],
+    "saved_commit": null,
+    "final_capture_matches_verification": false,
+    "buffered_notes": [
+      {
+        "role": "coder_a",
+        "summary": "IsPhoneNumber interface contract",
+        "content": "Contract for feature 5 (IsPhoneNumber), implemented by coder_a.\n\nFiles: dirty_equals/_other.py (new `IsPhoneNumber` class, regexes `_GENERIC_PHONE_REGEX`/`_US_PHONE_REGEX`/`_GB_PHONE_REGEX`, helper `_validate_phone_number`), dirty_equals/__init__.py (import + `__all__` entry `'IsPhoneNumber'`), tests/test_phone_number.py (new tests).\n\nAPI: `IsPhoneNumber(country_code: Optional[str] = None)`, subclass of `DirtyEquals[str]`.\n- repr: `IsPhoneNumber(*)` when no country; `IsPhoneNumber('US')` for `IsPhoneNumber('US')` and `IsPhoneNumber('gb')` (country uppercased).\n- Non-str inputs always rejected.\n- Generic: `+<cc>` + 7-15 digits with space/dash/dot/paren delimiters.\n- US: 10-digit national or `+1` international; 11 digits without `+1` rejected.\n- GB: national starting with 0 or `+44` international.\n- Unknown countries fall back to generic international pattern.\n- US number rejected by IsPhoneNumber('GB') and vice versa.\n\nNo changes to existing public APIs; existing tests untouched."
+      },
+      {
+        "role": "coder_b",
+        "summary": "IsCreditCard interface contract (feature 6)",
+        "content": "Feature 6 (IsCreditCard) contract \u2014 implemented in dirty_equals/_other.py, exported from dirty_equals/__init__.py.\n\nPublic API:\n- `from dirty_equals import IsCreditCard`\n- `IsCreditCard(issuer: Literal[None, 'Visa', 'Mastercard', 'AmericanExpress'] = None)` \u2014 subclass of DirtyEquals[str].\n- Issuer names case-sensitive, exactly 'Visa'/'Mastercard'/'AmericanExpress'; other values raise ValueError at construction.\n- equals(): accepts str or int (bool rejected); strips spaces and '-'; requires digits only, length 12..19, valid Luhn; with issuer also requires length/prefix match (Visa 13/16/19 '4'; Mastercard 16, 51-55/2221-2720; Amex 15, 34/37). Other types -> False.\n- repr: `IsCreditCard` / `IsCreditCard('Visa')`.\n- Files: dirty_equals/_other.py, dirty_equals/__init__.py, docs/types/other.md (added `::: dirty_equals.IsCreditCard`), tests/test_credit_card.py (new focused tests). No existing tests modified."
+      }
+    ]
+  },
+  "containers": {
+    "integrator": "a000e077820fb4e2b4b5f7aeb20e8970a70aebde820273717627379633320981",
+    "coder_a": "d453152f6a43134e3cebaab6f5fffe9f3cadb2ffa8d01e586f3305445c3ca3fb",
+    "coder_b": "e1367b5732289ffe7a3082a1f09a13b75a60213451456ee0584b9d04414db321"
+  },
+  "capture_errors": {},
+  "evaluations": [
+    {
+      "feature": 5,
+      "tests_started": true,
+      "passed": false
+    },
+    {
+      "feature": 6,
+      "tests_started": true,
+      "passed": false
+    }
+  ],
+  "diagnostic_evaluations": [
+    {
+      "feature": 5,
+      "tests_started": true,
+      "passed": false
+    },
+    {
+      "feature": 6,
+      "tests_started": true,
+      "passed": false
+    }
+  ],
+  "budget_backend": "opencollab_native",
+  "max_steps_per_seat": 18
+}

@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "run_id": "phone-card-team-staged36-i480000-generous-verified-recovery-r1-8f93b295",
+  "task": "phone-card",
+  "features": [
+    5,
+    6
+  ],
+  "coder_submit_cap": null,
+  "native_submit_budget": true,
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "base_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "image_id": "sha256:a46ada7ecc1c2fd6fe16ba938974e2168627e734fa9a843eae7f2c0517db7077",
+  "max_requests": null,
+  "max_total_tokens": 1200000,
+  "role_token_limits": {
+    "integrator": 480000,
+    "coder_a": 360000,
+    "coder_b": 360000
+  },
+  "reclaim_coder_tokens": false,
+  "max_output_tokens_per_request": 2048,
+  "max_cost_cny": null,
+  "timeout_seconds": 2700,
+  "max_total_output_tokens": null,
+  "conservative_cost_cny": null,
+  "framework": {
+    "status": "completed",
+    "reason": null,
+    "tokens": 836409
+  },
+  "requests": 68,
+  "requests_denied": null,
+  "retries": 0,
+  "elapsed_seconds": 199.427,
+  "head_commit": "593bcccf738ab8b724d7cb860881d74344171f5f",
+  "generation_elapsed_seconds": 196.673,
+  "working_tree_clean": false,
+  "handoffs": {},
+  "requests_by_phase": null,
+  "phase_limits": null,
+  "candidate_inventory": {
+    "coder_a": "coder_a: VERIFIED CANDIDATE at /tmp/opencollab-coder_a-3980a5942d3d7fb516f4532342f17aad7438746c6106ac49e09ba146c5f6f5dc-verified.patch. Apply relative to the common base.",
+    "coder_b": "coder_b: VERIFIED CANDIDATE at /tmp/opencollab-coder_b-30ff0a8a08d7d88a96182bcab9639ed4de6b88d21785c28341a4ca88764721f4-verified.patch. Apply relative to the common base."
+  },
+  "stage_errors": {},
+  "token_reallocation": null,
+  "host_dispatch_receipts": {
+    "coder_a": "Message queued to aid 1.",
+    "coder_b": "Message queued to aid 2."
+  },
+  "verified_delivery": {
+    "review": {
+      "status": "frozen",
+      "sha256": "ab6c24b320a9b33d0c725d2740511b3cac8af1e553680971c7e01f0736a44591"
+    },
+    "attempts": [
+      {
+        "role": "integrator",
+        "path": "/mnt/d/code/opencollab-local-work/OpenCollab/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2-r2/phone-card/strict/generation/handoff-admission/3633437d12db6c9ac55b13b7725747be85646d8cd0ad6a182108525856802bf0/candidate.patch",
+        "sha256": "5000c895d9a95d38b33d685655b0ac7d7263431f9728fe62b4c8338533b1cbd7",
+        "original_sha256": "5000c895d9a95d38b33d685655b0ac7d7263431f9728fe62b4c8338533b1cbd7",
+        "verification_key": "3633437d12db6c9ac55b13b7725747be85646d8cd0ad6a182108525856802bf0",
+        "status": "pass",
+        "removed_paths": [],
+        "evaluation_eligible": true
+      }
+    ],
+    "saved_commit": null,
+    "final_capture_matches_verification": true,
+    "buffered_notes": [
+      {
+        "role": "coder_a",
+        "summary": "IsPhoneNumber contract for integrator",
+        "content": "Coder A: IsPhoneNumber is committed (d413c51), runnable, full suite 525 passed.\n\nFiles changed: dirty_equals/_other.py (new class IsPhoneNumber(DirtyEquals[str])), dirty_equals/__init__.py (import + __all__ entry 'IsPhoneNumber'), docs/types/other.md (added ::: dirty_equals.IsPhoneNumber), tests/test_phone_number.py (new, feature-specific).\n\nPublic signature: IsPhoneNumber(country_code: Optional[str] = None)\n- repr: IsPhoneNumber() -> \"IsPhoneNumber(*)\"; IsPhoneNumber('US') -> \"IsPhoneNumber('US')\" (case-insensitive input, rendered uppercase).\n- Only str accepted; non-str -> False.\n- Normalizes spaces/dashes/dots/parens/slashes; leading '+' = international.\n- US: national ^[2-9]\\d{9}$, intl ^1[2-9]\\d{9}$; GB: national ^0[1-9]\\d{8,9}$, intl ^44[1-9]\\d{8,9}$.\n- Unknown/absent country: generic international only (leading '+' + 7-15 digits).\n- Class-level usage works: '+1-555-123-4567' == IsPhoneNumber.\n\nNo other files touched; existing tests intact. Ready for integration."
+      },
+      {
+        "role": "coder_b",
+        "summary": "IsCreditCard interface contract for integrator",
+        "content": "Coder B contract for IsCreditCard \u2014 committed (831bb74) and runnable; full suite passes (522 tests).\n\nFiles changed:\n- dirty_equals/_other.py: `CreditCardIssuer = Literal['Visa','Mastercard','AmericanExpress']`, `class IsCreditCard(DirtyEquals[str])`, helper `_luhn_check(number: str) -> bool`. Also extended the typing import line to `from typing import Any, Callable, Dict, Optional, Tuple, TypeVar, overload`.\n- dirty_equals/__init__.py: `from ._other import FunctionCheck, IsCreditCard, IsJson, IsUUID`; `'IsCreditCard'` added to `__all__` in the \"other\" group.\n- docs/types/other.md: `::: dirty_equals.IsCreditCard` entry.\n- tests/test_credit_card.py: new feature-specific test file (35 cases) \u2014 existing tests untouched.\n\nPublic signature:\n    IsCreditCard(issuer: Optional[Literal['Visa','Mastercard','AmericanExpress']] = None)\n- Works as class (`x == IsCreditCard`) or instance (`x == IsCreditCard('Visa')`).\n- repr: `IsCreditCard(*)` / `IsCreditCard('Visa')`.\n- Invalid issuer ('visa', 'Amex', 'American Express', '') raises ValueError at construction.\n- Accepts str or int (bool rejected); strips spaces/dashes; non-digit/non-ascii -> False.\n- Luhn always applied; issuer check = length + prefix (Visa 13/16/19 & '4'; Mastercard 16 & 51-55/2221-2720; Amex 15 & 34/37).\n- `.value` available after a successful comparison.\n\nFocused check: `python -m pytest tests/test_credit_card.py -q` (35 passed); full: `python -m pytest -q` (522 passed). No existing symbols changed."
+      }
+    ],
+    "coder_submit_attempts": [
+      {
+        "role": "coder_a",
+        "status": "accepted",
+        "path": "/mnt/d/code/opencollab-local-work/OpenCollab/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2-r2/phone-card/strict/generation/handoff-admission/a096dcc9d6053e32c6522a04ebbc01b6f622b5a1d8b8bcab340d1027858aac3e/candidate.patch",
+        "sha256": "3980a5942d3d7fb516f4532342f17aad7438746c6106ac49e09ba146c5f6f5dc",
+        "original_sha256": "3980a5942d3d7fb516f4532342f17aad7438746c6106ac49e09ba146c5f6f5dc",
+        "verification_key": "a096dcc9d6053e32c6522a04ebbc01b6f622b5a1d8b8bcab340d1027858aac3e",
+        "removed_paths": [],
+        "evaluation_eligible": true
+      },
+      {
+        "role": "coder_b",
+        "status": "accepted",
+        "path": "/mnt/d/code/opencollab-local-work/OpenCollab/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2-r2/phone-card/strict/generation/handoff-admission/975aa898b1e29e89d75f01baf9653be18f7cb53f2d0662bda72ceaa4ab0b007d/candidate.patch",
+        "sha256": "30ff0a8a08d7d88a96182bcab9639ed4de6b88d21785c28341a4ca88764721f4",
+        "original_sha256": "30ff0a8a08d7d88a96182bcab9639ed4de6b88d21785c28341a4ca88764721f4",
+        "verification_key": "975aa898b1e29e89d75f01baf9653be18f7cb53f2d0662bda72ceaa4ab0b007d",
+        "removed_paths": [],
+        "evaluation_eligible": true
+      }
+    ],
+    "coder_submit_cap": null,
+    "accepted_artifact": {
+      "path": "/mnt/d/code/opencollab-local-work/OpenCollab/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2-r2/phone-card/strict/generation/handoff-admission/3633437d12db6c9ac55b13b7725747be85646d8cd0ad6a182108525856802bf0/candidate.patch",
+      "sha256": "5000c895d9a95d38b33d685655b0ac7d7263431f9728fe62b4c8338533b1cbd7",
+      "original_sha256": "5000c895d9a95d38b33d685655b0ac7d7263431f9728fe62b4c8338533b1cbd7",
+      "verification_key": "3633437d12db6c9ac55b13b7725747be85646d8cd0ad6a182108525856802bf0",
+      "status": "pass",
+      "removed_paths": [],
+      "evaluation_eligible": true
+    }
+  },
+  "validation_and_recovery": {
+    "final_delivery_status": "accepted",
+    "evaluation_source_role": "integrator",
+    "evaluation_candidate": {
+      "path": "/mnt/d/code/opencollab-local-work/OpenCollab/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2-r2/phone-card/strict/generation/handoff-admission/3633437d12db6c9ac55b13b7725747be85646d8cd0ad6a182108525856802bf0/candidate.patch",
+      "sha256": "5000c895d9a95d38b33d685655b0ac7d7263431f9728fe62b4c8338533b1cbd7",
+      "original_sha256": "5000c895d9a95d38b33d685655b0ac7d7263431f9728fe62b4c8338533b1cbd7",
+      "verification_key": "3633437d12db6c9ac55b13b7725747be85646d8cd0ad6a182108525856802bf0",
+      "status": "pass",
+      "removed_paths": [],
+      "evaluation_eligible": true
+    },
+    "verified_coder_deliveries": {
+      "coder_a": {
+        "path": "/mnt/d/code/opencollab-local-work/OpenCollab/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2-r2/phone-card/strict/generation/handoff-admission/a096dcc9d6053e32c6522a04ebbc01b6f622b5a1d8b8bcab340d1027858aac3e/candidate.patch",
+        "sha256": "3980a5942d3d7fb516f4532342f17aad7438746c6106ac49e09ba146c5f6f5dc",
+        "original_sha256": "3980a5942d3d7fb516f4532342f17aad7438746c6106ac49e09ba146c5f6f5dc",
+        "verification_key": "a096dcc9d6053e32c6522a04ebbc01b6f622b5a1d8b8bcab340d1027858aac3e",
+        "status": "pass",
+        "removed_paths": [],
+        "evaluation_eligible": true,
+        "remote": "/tmp/opencollab-coder_a-3980a5942d3d7fb516f4532342f17aad7438746c6106ac49e09ba146c5f6f5dc-verified.patch",
+        "delivery_status": "verified"
+      },
+      "coder_b": {
+        "path": "/mnt/d/code/opencollab-local-work/OpenCollab/projects/qwen_cooperbench_lab/results/docker-deepseek-v1/five-task-selective-guard-v2-r2/phone-card/strict/generation/handoff-admission/975aa898b1e29e89d75f01baf9653be18f7cb53f2d0662bda72ceaa4ab0b007d/candidate.patch",
+        "sha256": "30ff0a8a08d7d88a96182bcab9639ed4de6b88d21785c28341a4ca88764721f4",
+        "original_sha256": "30ff0a8a08d7d88a96182bcab9639ed4de6b88d21785c28341a4ca88764721f4",
+        "verification_key": "975aa898b1e29e89d75f01baf9653be18f7cb53f2d0662bda72ceaa4ab0b007d",
+        "status": "pass",
+        "removed_paths": [],
+        "evaluation_eligible": true,
+        "remote": "/tmp/opencollab-coder_b-30ff0a8a08d7d88a96182bcab9639ed4de6b88d21785c28341a4ca88764721f4-verified.patch",
+        "delivery_status": "verified"
+      }
+    },
+    "unverified_coder_recovery": {}
+  },
+  "containers": {
+    "integrator": "dae0998b23e6b34a35fcfd81bf926881c0b5696b570d86f2a59bda32800a9235",
+    "coder_a": "f08e388a13dee2ab2b9a9ffd4beec4a8a75952b3af586f5fed0a6dc52ae5e983",
+    "coder_b": "c3841b5ae3ec848f220dd43602e320825a9fc5e89a95144e48d1b6375ca1a9dc"
+  },
+  "capture_errors": {},
+  "evaluations": [
+    {
+      "feature": 5,
+      "tests_started": true,
+      "passed": true
+    },
+    {
+      "feature": 6,
+      "tests_started": true,
+      "passed": false
+    }
+  ],
+  "diagnostic_evaluations": [],
+  "budget_backend": "opencollab_native",
+  "max_steps_per_seat": 36
+}

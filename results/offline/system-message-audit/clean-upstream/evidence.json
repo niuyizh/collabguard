@@ -1,0 +1,248 @@
+{
+  "source": "git archive HEAD; no local modifications",
+  "commit": "ba76e26005feb852916ce95cd7c4ade77b5dbdf1",
+  "results": [
+    {
+      "case": "team",
+      "status": "failed",
+      "reason": "BadRequestError: Error code: 400 - {'error': {'message': 'System message must be at the beginning.', 'type': 'BadRequestError', 'param': None, 'code': 400}}",
+      "http_statuses": [
+        400
+      ],
+      "roles": [
+        "system",
+        "system",
+        "system",
+        "user"
+      ],
+      "seconds": 0.409
+    },
+    {
+      "case": "single",
+      "status": "stopped",
+      "reason": "step limit reached: 1 steps",
+      "http_statuses": [
+        200
+      ],
+      "roles": [
+        "system",
+        "user"
+      ],
+      "seconds": 2.423
+    }
+  ],
+  "requests": [
+    {
+      "case": "team",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "headers": {
+        "Authorization": "Bearer <REDACTED>",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are agent 0 and the entry analyst for a small software issue.\nRead `labeler.py` and `tests/test_labeler.py` once, but do not edit files\nyourself or search for more scope. Immediately spawn exactly one coder\nwith a precise implementation task. When that coder finishes, never retry\nor spawn another coder, regardless of its status. Immediately spawn\nexactly one tester to inspect the shared workspace and run the complete\ntest suite. Do not spawn either role twice. Finish with a concise summary\nof the change and the tester's exact test command and result. If either\nspecialist fails, report that failure honestly instead of claiming the\nissue is complete. Avoid narrating a long analysis.\n"
+          },
+          {
+            "role": "system",
+            "content": "## Your team\n\nConfigured roles you may address:\n- coder\n- tester\nUse `spawn_agent` to delegate to a role; include the task and relevant context."
+          },
+          {
+            "role": "system",
+            "content": "## Repository layout\n\nlabeler.py\ntests/\n  test_labeler.py"
+          },
+          {
+            "role": "user",
+            "content": "# Issue: normalize every whitespace run in labels\n\n`normalize_label` currently replaces literal spaces, but tabs, newlines,\nnon-breaking spaces, and repeated whitespace can leak into the returned label.\n\nAcceptance criteria:\n\n- Trim leading and trailing whitespace.\n- Convert each internal run of Unicode whitespace to one hyphen.\n- Lowercase all non-whitespace characters.\n- Return an empty string for whitespace-only input.\n- Keep the public function signature unchanged and do not modify tests.\n\nTeam workflow:\n\n1. The analyst inspects `labeler.py` and `tests/test_labeler.py`.\n2. The analyst delegates the implementation to exactly one coder.\n3. After the coder finishes, the analyst delegates independent verification to\n   exactly one tester.\n4. The analyst reports the implemented change and the tester's exact test result.\n\n\n[Budget: ~60k/60k tokens left, ~0 steps left.]"
+          }
+        ],
+        "model": "Qwen3.5-27B",
+        "max_tokens": 128,
+        "temperature": 0.2,
+        "tool_choice": "auto",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "file_read",
+              "description": "Read a file's content. Supports reading specific line ranges. Returns content with line numbers. On large files, prefer a ranged read (offset/limit) over reading the whole file. Distill as you read: after a read, write one line of what you learned before your next tool call \u2014 never send a tool call with an empty reply. Old reads are later cleared to a stub naming what you already read (e.g. '[...file_read foo.py lines 1-100...]'); trust that stub plus your own notes and do NOT re-read the same range to reconfirm what you already saw.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File path relative to workspace."
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "description": "Start line (1-based). Pair with limit to read a slice \u2014 e.g. the lines around a grep hit."
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "description": "Max lines to read (default 500). For large files prefer a small window (~60-120) over the full default."
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "spawn_agent",
+              "description": "Spawn a specialist agent to work on a task. You will pause until the agent finishes, then its result is delivered straight back to you as this tool call's result \u2014 so you can act on it in the same turn. Spawn several at once to run them in parallel; you resume when all are done. The roles you may spawn are listed in your team context; a team with an open topology also accepts a custom role name.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "description": "The specialist role (e.g., 'coder', 'analyst', 'reviewer')."
+                  },
+                  "task": {
+                    "type": "string",
+                    "description": "Detailed task description for the agent."
+                  },
+                  "context": {
+                    "type": "string",
+                    "description": "Findings / file excerpts / constraints you already have. Pass it so the specialist needn't re-discover what you know."
+                  }
+                },
+                "required": [
+                  "role",
+                  "task"
+                ]
+              }
+            }
+          }
+        ],
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "http_status": 400
+    },
+    {
+      "case": "single",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "headers": {
+        "Authorization": "Bearer <REDACTED>",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "    ## Overview\n\n    You're a software engineer interacting continuously with a computer by submitting commands.\n    Complete the task described by the user, following the runtime's permissions and delivery requirements.\n    Make focused, codebase-consistent changes while preserving unrelated behavior and user work.\n    While working, you may briefly explain your next action in ordinary assistant text.\n\n    ## Important Boundaries\n\n    - Modify source, configuration, or other delivery files only as needed for the task and within granted permissions.\n    - Keep existing tests unchanged unless the task explicitly requests a test change.\n    - Do not alter protected validation or obtain withheld reference answers.\n    - Do not weaken checks to manufacture success.\n\n    ## Recommended Workflow\n\n    For code repairs, use the steps below. For other tasks, inspect the current state and verify the requested outcome.\n\n    1. Analyze the codebase by finding and reading relevant files\n    2. Create a script to reproduce the issue\n    3. Edit the source code to resolve the issue\n    4. Verify your fix works by running your script again\n    5. Test edge cases to ensure your fix is robust\n\n    ## Command Execution Rules\n\n    The supplied tool definitions describe this session's available operations and parameters.\n    When `bash` is available, run project tests through it. Use read-only tools for inspection-only tasks.\n\n    1. You call one or more of the available tools while working.\n    2. The system executes your tool calls and returns their results.\n    3. You inspect the results before choosing your next action.\n\n    When tools are available, each working response should include at least one actual function call.\n    You may make multiple independent tool calls in one response.\n    A final response without tool calls ends the agent session.\n    Text describing a tool call does not execute it.\n\n    Example when `grep` and `file_read` are available:\n    <example_response>\n    Assistant text (optional): I will locate the Builder implementation.\n    Function call: `grep` with arguments {\"pattern\": \"class Builder\", \"path\": \".\"}\n    </example_response>\n    Send the function calls through the tool interface, not as lines of assistant text.\n\n    ## Environment Details\n\n    - Shell access depends on the supplied tools and the task's execution environment.\n    - Use non-interactive commands; avoid tools that wait for user input.\n    - You may run the project's own test runner and create temporary reproduction scripts outside the repository.\n    - Follow the runtime's tool and network permissions. If something is unavailable, use an alternative within them.\n\n    ## Submission\n\n    Follow the task's delivery requirements. If the runtime captures a working-tree patch, leave the changes for the caller to capture, commit, and submit.\n    Leave your intended changes in place. Follow these steps in order:\n\n    1. Inspect the final files or service state. In Git workspaces, use `git_diff` and, if needed, `git status --short`.\n       Check that only files needed for the task remain.\n    2. Preserve files and running services required for delivery. Remove disposable investigation files you created, then check that your remaining changes are required by the task.\n    3. Give a brief final response describing the change and verification, with no tool calls.\n       This ends the agent session.\n\n    Make a Git commit, create a patch file, or use a submission command only when the task or runtime explicitly requires you to do so. When the runtime assigns these steps to the caller, leave them to the caller.\n    Otherwise, leave the requested results in place and report what you changed and verified.\n\n"
+          },
+          {
+            "role": "user",
+            "content": "Read labeler.py and report its behavior.\n\n[Budget: ~60k/60k tokens left, ~0 steps left.]"
+          }
+        ],
+        "model": "Qwen3.5-27B",
+        "max_tokens": 128,
+        "temperature": 0.2,
+        "tool_choice": "auto",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "file_read",
+              "description": "Read a file's content. Supports reading specific line ranges. Returns content with line numbers. On large files, prefer a ranged read (offset/limit) over reading the whole file. Distill as you read: after a read, write one line of what you learned before your next tool call \u2014 never send a tool call with an empty reply. Old reads are later cleared to a stub naming what you already read (e.g. '[...file_read foo.py lines 1-100...]'); trust that stub plus your own notes and do NOT re-read the same range to reconfirm what you already saw.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File path relative to workspace."
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "description": "Start line (1-based). Pair with limit to read a slice \u2014 e.g. the lines around a grep hit."
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "description": "Max lines to read (default 500). For large files prefer a small window (~60-120) over the full default."
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files with a regex to locate symbols/strings/refs. Returns file:line:match. Prefer this over bash grep/rg/find \u2014 it pinpoints lines without pulling whole files into context; then file_read around the hit. Use glob to filter file types, path to narrow scope, max_results to cap output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "pattern": {
+                    "type": "string",
+                    "description": "Regex pattern to search for."
+                  },
+                  "path": {
+                    "type": "string",
+                    "description": "Directory/file to search under (default: workspace root). Narrow it to speed up large repos."
+                  },
+                  "glob": {
+                    "type": "string",
+                    "description": "File glob to filter (e.g. '*.py'). Omit to search all files."
+                  },
+                  "max_results": {
+                    "type": "integer",
+                    "description": "Max matching lines (default 50). Raise to widen the net, lower if output floods context."
+                  }
+                },
+                "required": [
+                  "pattern"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "git_diff",
+              "description": "Show the current working-tree changes (uncommitted diff vs HEAD) plus a short status. Read-only \u2014 never stages or commits. Pass `path` to focus on a file or directory, `staged: true` to see only staged changes, or `stat_only: true` for a per-file summary instead of the full diff. Output is truncated to protect context.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "Optional pathspec to focus the diff (e.g. 'src/foo.py')."
+                  },
+                  "staged": {
+                    "type": "boolean",
+                    "description": "If true, show only staged changes (git diff --cached)."
+                  },
+                  "stat_only": {
+                    "type": "boolean",
+                    "description": "Per-file summary (--stat) instead of the full diff \u2014 see what changed without the line-by-line flood."
+                  },
+                  "include_status": {
+                    "type": "boolean",
+                    "description": "Include `git status --short` (default true)."
+                  }
+                },
+                "required": []
+              }
+            }
+          }
+        ],
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "http_status": 200
+    }
+  ]
+}
