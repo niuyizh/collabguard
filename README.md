@@ -28,6 +28,7 @@ Execution traces revealed that useful local work can be lost through incorrect t
   <img src="figures/architecture.png" width="100%" alt="CollabGuard Architecture">
 </p>
 CollabGuard introduces three deterministic runtime guardrails at critical stages of multi-agent collaboration: task dispatch, candidate handoff, and final delivery.
+
 ## Core Features
 
 - **Dispatch Guard:** validates task ownership, workspace scope, and dependency readiness before assignments reach Coders.
