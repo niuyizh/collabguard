@@ -12,9 +12,10 @@ from typing import Any
 
 GROUP_META = {
     "initial-single-vs-team": ("matched_main", "configs/team.docker.direct.yaml"),
-    "historical-qwen-single-vs-team": ("historical_invalidated", "configs/team.direct.yaml"),
     "native-baseline-combined": ("screening", "results/online/native-baseline-combined/campaign.json"),
     "five-task-selective-guard-v2": ("screening", "results/online/five-task-selective-guard-v2/campaign.json"),
+    "five-task-selective-guard-v2-r2": ("matched_repeated", "results/online/five-task-selective-guard-v2-r2/campaign.json"),
+    "five-task-selective-guard-v2-r3": ("matched_repeated", "results/online/five-task-selective-guard-v2-r3/campaign.json"),
     "hash-regex-native-ablation-v1": ("mechanism_ablation", "experiments/inventory.csv"),
     "hash-regex-native-ablation-rerun-v1": ("mechanism_ablation", "experiments/inventory.csv"),
     "evidence-aware-exp2-paid-pilot": ("short_intervention", "experiments/inventory.csv"),
@@ -133,7 +134,7 @@ def generic_rows(root: Path) -> list[dict[str, Any]]:
     for path in sorted(online.rglob("result.json")):
         rel = path.relative_to(online)
         group = rel.parts[0]
-        if group == "historical-qwen-single-vs-team" or "evaluation" in rel.parts:
+        if "evaluation" in rel.parts:
             continue
         data = read_json(path)
         comparison_class, config_path = GROUP_META[group]
@@ -144,7 +145,7 @@ def generic_rows(root: Path) -> list[dict[str, Any]]:
         task = data.get("task") or ("hash-regex" if "hash-regex" in group or group.startswith("exp3") or group.startswith("evidence") else "")
         if group in {"initial-single-vs-team"}:
             method = "single" if "-single-" in path.parent.name else "team"
-        elif group in {"five-task-selective-guard-v2", "native-baseline-combined"}:
+        elif group == "native-baseline-combined" or group.startswith("five-task-selective-guard-v2"):
             method = path.parent.name
         else:
             method = path.parent.name
@@ -192,55 +193,12 @@ def generic_rows(root: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def qwen_rows(root: Path) -> list[dict[str, Any]]:
-    group = "historical-qwen-single-vs-team"
-    base = root / "results" / "online" / group
-    rows: list[dict[str, Any]] = []
-    for item in read_json(base / "summary.json"):
-        run_dir = base / item["id"]
-        result_path = run_dir / "generation" / "result.json"
-        usage = usage_for_result(result_path)
-        generation = item["generation"]
-        features, passed, total, both = feature_summary(item.get("evaluations"))
-        rows.append(
-            {
-                "experiment_group": group,
-                "comparison_class": "historical_invalidated",
-                "task_id": item["id"].rsplit("-", 2)[0],
-                "run_id": item["id"],
-                "method": item["arm"],
-                "model": generation.get("model"),
-                "thinking": (generation.get("configuration") or {}).get("thinking"),
-                "budget_tokens": generation.get("total_budget"),
-                "input_tokens": usage["input"],
-                "output_tokens": usage["output"],
-                "total_tokens": usage["total"] or generation.get("tokens"),
-                "requests": usage["requests"],
-                "duration_seconds": generation.get("elapsed_seconds"),
-                "official_feature_results": json.dumps(features, sort_keys=True),
-                "official_features_passed": passed,
-                "official_features_total": total,
-                "official_both_passed": both,
-                "delivery_status": "valid" if generation.get("delivery_valid") else "invalid",
-                "framework_status": generation.get("framework_status"),
-                "failure_reason": generation.get("reason") or "",
-                "trace_path": trace_for(result_path, root),
-                "result_path": result_path.relative_to(root).as_posix(),
-                "config_path": "configs/team.direct.yaml",
-                "base_commit": generation.get("initial_head") or "",
-                "image_id": "",
-                "notes": "Historical Qwen batch; workspace-boundary audit found cross-run access, so it is retained as failure evidence and excluded from causal comparisons.",
-            }
-        )
-    return rows
-
-
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     args = parser.parse_args()
     root = args.root.resolve()
-    rows = generic_rows(root) + qwen_rows(root)
+    rows = generic_rows(root)
     rows.sort(key=lambda row: (row["experiment_group"], str(row["task_id"]), str(row["method"]), str(row["run_id"])))
     out_dir = root / "experiments"
     out_dir.mkdir(parents=True, exist_ok=True)

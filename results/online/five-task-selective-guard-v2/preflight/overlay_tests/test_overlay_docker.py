@@ -887,7 +887,7 @@ def test_probe_is_locked_to_flash_non_thinking_and_reads_ignored_key(tmp_path: P
     assert args.max_requests == 4
 
     env_file = tmp_path / "deepseek.local.env"
-    env_file.write_text("# local only\nDEEPSEEK_API_KEY=test-secret\n", encoding="utf-8")
+    env_file.write_text("# local only\nDEEPSEEK_\1<REDACTED>", encoding="utf-8")
     assert module.load_api_key(env_file) == "test-secret"
 
 

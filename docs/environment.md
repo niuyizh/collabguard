@@ -16,6 +16,29 @@ Per-run result files contain the exact image, base commit, model alias, limits,
 status, use, duration, and evaluator records. The service provider manages the
 model behind the alias; the archive does not contain a model-weight checksum.
 
+## Source provenance and runtime entry points
+
+Experiments used OpenCollab commit
+`ba76e26005feb852916ce95cd7c4ade77b5dbdf1` plus the archived CollabGuard
+project overlay. The original source checkout was detached and locally dirty,
+so campaign manifests, source hashes, patches, and raw result artifacts are the
+project's version identities; no project commit was inferred from that checkout.
+
+| Purpose | Entry point |
+| --- | --- |
+| Initial Single/Team campaign | `scripts/run_docker_deepseek_campaign.py` |
+| Bounded pilot and evaluator | `scripts/run_docker_deepseek_pilot.py` |
+| Three-role Team runner | `scripts/run_docker_deepseek_team.py` |
+| Strict/Selective campaigns | `scripts/selective_v2/run_docker_deepseek_team_campaign.py` |
+| Normalized result index | `scripts/build_results_index.py` |
+| Oracle/recovery replay | `scripts/replay_oracle_integration.py` |
+| Final-delivery replay | `scripts/audit_strict_final_delivery.py` |
+| Public repository audit | `scripts/check_public_repo.py` |
+
+Online model runs, historical real-API compatibility checks, Mock API tests,
+fixed-patch offline replays, and intermediate-candidate evaluations are labeled
+separately. They are not pooled into one success rate.
+
 ## Qwen compatibility reproduction
 
 | Component | Version / identity |

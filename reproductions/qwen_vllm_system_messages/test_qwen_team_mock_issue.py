@@ -60,7 +60,7 @@ async def test_team_against_strict_mock(tmp_path, monkeypatch, prebuilt):
         )
         example = prebuilt_team
     sdk = OpenCollab(
-        tmp_path, model="Qwen3.5-27B", provider="openai", api_key="test-key",
+        tmp_path, model="Qwen3.5-27B", provider="openai", \1<REDACTED>",
         base_url="https://strict-template.invalid/v1",
         config={"wire_protocol": "chat_completions", "llm_max_retries": 0},
     )

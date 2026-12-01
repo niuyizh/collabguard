@@ -51,7 +51,7 @@ async def test_team_completion_does_not_imply_artifact_acceptance(tmp_path, monk
 
     monkeypatch.setattr(openai, "AsyncOpenAI", create_client)
     sdk = OpenCollab(
-        tmp_path, model="gpt-4o", provider="openai", api_key="test-key",
+        tmp_path, model="gpt-4o", provider="openai", \1<REDACTED>",
         base_url="https://team-fixture.invalid/v1",
         config={"wire_protocol": "chat_completions", "llm_max_retries": 0},
     )

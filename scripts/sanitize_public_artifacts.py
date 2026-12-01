@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Redact machine-specific paths from a public copy of experiment artifacts.
+"""Redact machine-specific paths and credentials from public artifacts.
 
 The source experiment archive is never modified.  For every changed UTF-8 file,
 the script records the pre-redaction and post-redaction SHA-256 digests.
@@ -26,6 +26,8 @@ DEFAULT_REPLACEMENTS = (
     # Historical `ls -la` snippets can truncate the account owner even after
     # the surrounding absolute path has already been redacted.
     (re.compile(r"\bniuyizh[A-Za-z0-9._-]*\b", re.I), "<USER>", "user_identity"),
+    (re.compile(r"(?i)(authorization\s*:\s*bearer\s+)[A-Za-z0-9._-]{8,}"), r"\1<REDACTED>", "bearer_token"),
+    (re.compile(r"(?i)((?:api[_-]?key|access[_-]?token|secret)\s*[=:]\s*[\"']?)(?!<REDACTED>|<YOUR_)[^\s\"']{8,}"), r"\1<REDACTED>", "credential"),
 )
 
 SKIP_SUFFIXES = {
@@ -72,7 +74,12 @@ def main() -> int:
             record["replacement_counts"] = {"machine_specific_path": sum(old_counts.values())}
     records: list[dict[str, object]] = []
     for path in sorted(root.rglob("*")):
-        if not path.is_file() or ".git" in path.parts or path in {manifest_path, Path(__file__).resolve()}:
+        if (
+            not path.is_file()
+            or ".git" in path.parts
+            or "archive" in path.parts
+            or path in {manifest_path, Path(__file__).resolve()}
+        ):
             continue
         if path.suffix.lower() in SKIP_SUFFIXES:
             continue
@@ -119,7 +126,7 @@ def main() -> int:
         json.dumps(
             {
                 "schema": "collabguard.public_redaction.v1",
-                "scope": "machine-specific path replacement only",
+                "scope": "machine-specific paths, user identities, and credential-shaped values",
                 "files_changed": len(records),
                 "records": records,
             },

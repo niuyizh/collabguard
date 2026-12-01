@@ -1,5 +1,31 @@
 # Experimental protocol
 
+## Goal, roles, and acceptance
+
+Each task contains two public feature requests and produces a Git patch against
+the pinned Dirty Equals baseline. Results are reported on three separate axes:
+framework completion, candidate-delivery status, and official CooperBench
+feature tests. End-to-end success requires both features to pass and the
+campaign's delivery criterion to be met.
+
+The three-role Team uses an Integrator to assign work, collect candidates,
+resolve conflicts, run public checks, and produce the final patch. Coder A and
+Coder B implement one feature each in isolated Docker workspaces. The
+single-agent arm is the matched baseline.
+
+| Method | Dispatch contract | Coder recovery | Final validation | Selective normalization |
+| --- | --- | --- | --- | --- |
+| Single | n/a | n/a | baseline capture | no |
+| Team / Baseline | host dispatch | no | capture only | no |
+| Dispatch Only | yes | no | common delivery path | no |
+| Handoff Recovery Only | no | yes | verified path | no |
+| Strict / Combined | yes | yes | yes | no |
+| Selective | yes | yes | yes | yes |
+
+Exact flags are stored in each campaign manifest. Official CooperBench tests
+are reserved for final evaluation and are never sent back to agents as repair
+feedback.
+
 ## Tasks
 
 All five main tasks use Dirty Equals task 43 at base commit
@@ -20,14 +46,18 @@ The frozen task list is [experiments/tasks.json](../experiments/tasks.json).
 | Dataset | Runs | Repetitions | Role in analysis |
 | --- | ---: | ---: | --- |
 | `initial-single-vs-team` | 30 | 3 per task and method | matched Single vs Team comparison |
-| `historical-qwen-single-vs-team` | 30 | 3 per task and method | retained failure evidence; excluded from causal claims after workspace-boundary audit |
+| `historical-qwen-single-vs-team` | 30 | 3 per task and method | separate invalidated historical index; representative traces only |
 | `native-baseline-combined` | 10 | 1 | first five-task Baseline/Combined screen |
 | `five-task-selective-guard-v2` | 15 | 1 | Baseline/Strict/Selective screen under the new budget |
+| `five-task-selective-guard-v2-r2` | 10 | 1 | second frozen Baseline/Strict round |
+| `five-task-selective-guard-v2-r3` | 10 | 1 | third frozen Baseline/Strict round |
 | two Hash–Regex native ablation batches | 8 | 1 per arm in each batch | mechanism and workflow-fix checks |
 | Exp 2 and Exp 3 paid pilots | 6 | short interventions | context and handoff mechanism probes, not full-task success estimates |
 
-The normalized table contains all 99 online records. Offline fixed-patch replays
-are catalogued separately and never counted as independent model runs.
+The formal normalized table contains 89 non-invalidated online records. The 30
+historical Qwen runs are stored in `experiments/historical-qwen-results.*` and
+are not included in formal causal comparisons. Offline fixed-patch replays are
+catalogued separately and never counted as independent model runs.
 
 ## Controlled settings
 
@@ -55,8 +85,7 @@ tokens per request. It uses OpenCollab's native budget accounting.
 
 ## Repetitions
 
-The initial Single/Team comparison satisfies three independent runs for every
-task and method. The main Strict claim does not: the five-task Baseline/Strict
-screen currently has one run per task. Two additional frozen rounds are
-prepared in the source archive but have no `result.json` and are not counted.
+The initial Single/Team comparison and the frozen Baseline/Strict comparison
+both contain three independent runs for every task and method. Selective has
+one screening run per task and is not used for a repeated causal estimate.
 

@@ -12,7 +12,19 @@ The initial DeepSeek campaign contains 15 independent runs per method.
 The Team did not improve the primary outcome and used 2.24× as many tokens.
 Three Team runs passed both official features, but one was not a valid delivery.
 
-## Baseline, Strict, and Selective screening
+## Baseline and Strict: three frozen rounds
+
+| Method | Both-feature pass | Feature-item pass | Accepted delivery | Both + accepted | Requests | Tokens | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baseline | 4/15 | 15/30 | 3/15 | 2/15 | 1,091 | 13,535,895 | 3,610.566 |
+| Strict | 5/15 | 19/30 | 8/15 | 3/15 | 1,012 | 12,499,695 | 3,598.051 |
+
+Strict improved accepted delivery by 5 runs and feature-item passes by 4 while
+using 1,036,200 fewer tokens. Full-task success improved by one run. With only
+15 samples per method and mixed per-round outcomes, this supports a delivery-
+reliability result, not a statistically established general accuracy gain.
+
+## First-round Selective screen
 
 | Method | Both-feature pass | Feature-item pass | Accepted delivery | Both + accepted | Requests | Tokens | Seconds |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -20,7 +32,7 @@ Three Team runs passed both official features, but one was not a valid delivery.
 | Strict | 2/5 | 7/10 | 2/5 | 1/5 | 350 | 4,444,179 | 1,577.827 |
 | Selective | 0/5 | 2/10 | 3/5 | 0/5 | 303 | 3,388,910 | 1,370.928 |
 
-Strict produced the strongest result in this screen. Selective used fewer
+Strict produced the strongest result in this one-round screen. Selective used fewer
 requests and tokens but lost functional performance. One Baseline IP–URL run
 ended with `APIConnectionError`; it remains in the table and is marked as an
 infrastructure failure.
@@ -65,6 +77,8 @@ generated under a different online workflow.
 - [Run-level CSV](../experiments/results.csv)
 - [Run-level JSON](../experiments/results.json)
 - [Latest campaign summary](../results/online/five-task-selective-guard-v2/summary.json)
+- [Round 2 summary](../results/online/five-task-selective-guard-v2-r2/summary.json)
+- [Round 3 summary](../results/online/five-task-selective-guard-v2-r3/summary.json)
 - [Initial campaign summary](../results/online/initial-single-vs-team/summary.json)
 - [Strict final-delivery replay](../results/offline/strict-final-delivery-replay-v1/REPORT.zh-CN.md)
 

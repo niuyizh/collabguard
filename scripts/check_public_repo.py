@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import csv
 import re
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import unquote
@@ -72,14 +73,50 @@ def main() -> int:
         if path.is_file() and ".git" not in path.parts and path.stat().st_size >= 100 * 1024 * 1024:
             errors.append(f"GitHub file-size limit exceeded: {path.relative_to(ROOT)}")
 
+    tracked = subprocess.run(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.splitlines()
+    for relative in tracked:
+        path = ROOT / relative
+        if not path.exists():
+            continue
+        lower = relative.lower()
+        name = path.name.lower()
+        if lower.startswith("archive/"):
+            errors.append(f"local archive would be published: {relative}")
+        if name == ".env" or (name.startswith(".env.") and not name.endswith(".example")):
+            errors.append(f"environment credential file would be published: {relative}")
+        if path.suffix.lower() in {".key", ".pem", ".token"}:
+            errors.append(f"credential-shaped file would be published: {relative}")
+        if lower.startswith("results/") and (
+            name.endswith(".console.log") or name.endswith(".lock") or name == ".opencollab-run"
+        ):
+            errors.append(f"transient result artifact would be published: {relative}")
+
+    required_license_files = [
+        ROOT / "LICENSE",
+        ROOT / "NOTICE",
+        ROOT / "THIRD_PARTY.md",
+        ROOT / "third_party" / "licenses" / "dirty-equals-MIT.txt",
+        ROOT / "third_party" / "notices" / "OpenCollab-NOTICE.txt",
+    ]
+    for path in required_license_files:
+        if not path.exists() or path.stat().st_size == 0:
+            errors.append(f"missing or empty license/notice file: {path.relative_to(ROOT)}")
+
     result_path = ROOT / "experiments" / "results.csv"
     with result_path.open(encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
     expected = {
         "initial-single-vs-team": 30,
-        "historical-qwen-single-vs-team": 30,
         "native-baseline-combined": 10,
         "five-task-selective-guard-v2": 15,
+        "five-task-selective-guard-v2-r2": 10,
+        "five-task-selective-guard-v2-r3": 10,
         "hash-regex-native-ablation-v1": 4,
         "hash-regex-native-ablation-rerun-v1": 4,
         "evidence-aware-exp2-paid-pilot": 4,
@@ -91,6 +128,16 @@ def main() -> int:
             errors.append(f"results.csv count for {group}: expected {count}, got {actual}")
     if len(rows) != sum(expected.values()):
         errors.append(f"results.csv total: expected {sum(expected.values())}, got {len(rows)}")
+
+    historical_path = ROOT / "experiments" / "historical-qwen-results.csv"
+    with historical_path.open(encoding="utf-8", newline="") as handle:
+        historical = list(csv.DictReader(handle))
+    if len(historical) != 30:
+        errors.append(f"historical Qwen index: expected 30, got {len(historical)}")
+    if any(row.get("comparison_class") != "historical_invalidated" for row in historical):
+        errors.append("historical Qwen index contains a non-invalidated row")
+    if any(row.get("experiment_group") == "historical-qwen-single-vs-team" for row in rows):
+        errors.append("historical Qwen rows leaked into the formal online index")
 
     if errors:
         print("PUBLIC REPOSITORY CHECK FAILED")

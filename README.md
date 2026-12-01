@@ -73,7 +73,7 @@ git clone https://github.com/RISE-X-Lab/OpenCollab.git
 cd OpenCollab
 git checkout ba76e26005feb852916ce95cd7c4ade77b5dbdf1
 
-git clone https://github.com/niuyizh/collabguard.git \
+git clone https://github.com/<USER>/collabguard.git \
     projects/qwen_cooperbench_lab
 
 uv sync --locked --extra dev
@@ -92,23 +92,26 @@ See the [environment specifications](docs/environment.md) for Docker and benchma
 
 During development, we identified two reliability limitations in OpenCollab.
 
-| Issue | Description | Evidence |
-| --- | --- | --- |
-| Qwen/vLLM compatibility | Strict chat templates reject multiple leading system messages. | [Reproduction](reproductions/qwen_vllm_system_messages) |
-| Team delivery validation | Framework completion does not guarantee artifact acceptance. | [Reproduction](reproductions/team_final_delivery) |
+| Issue | Description | Upstream Issue | Reproduction |
+| --- | --- | --- | --- |
+| Qwen/vLLM compatibility | Strict chat templates reject multiple leading system messages. | [#283](https://github.com/RISE-X-Lab/OpenCollab/issues/283) | [Evidence](reproductions/qwen_vllm_system_messages) |
+| Team delivery validation | Framework completion does not guarantee artifact acceptance. | Pending | [Evidence](reproductions/team_final_delivery) |
 
-Both reproductions include source-level analysis, regression tests, and proposed improvements. These changes are not presented as merged upstream fixes.
+Both reproductions include source-level analysis, regression tests, and proposed improvements. The proposed changes have not been merged upstream.
 
 ## Reproducibility
 
 Experiment configurations, run-level results, candidate patches, and execution traces are available in the repository.
 
 - [Experiment Data](experiments/results.csv)
+- [Historical invalidated Qwen index](experiments/historical-qwen-results.csv)
 - [Raw Results and Trajectories](results/)
 - [Implementation Details](docs/improvements.md)
 - [Validation Records](docs/validation.md)
 
 Online experiments, offline replays, and deterministic tests are reported separately. Historical runs affected by workspace-boundary violations are excluded from causal comparisons.
+Only representative redacted Qwen trajectories are published; the full historical
+archive is retained locally.
 
 ## Acknowledgements
 
