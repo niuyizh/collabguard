@@ -7,6 +7,7 @@ import argparse
 import csv
 import json
 from pathlib import Path
+import re
 from typing import Any
 
 
@@ -25,6 +26,7 @@ GROUP_META = {
 FIELDS = [
     "experiment_group",
     "comparison_class",
+    "repeat_round",
     "task_id",
     "run_id",
     "method",
@@ -40,6 +42,8 @@ FIELDS = [
     "official_features_passed",
     "official_features_total",
     "official_both_passed",
+    "accepted_delivery",
+    "end_to_end_success",
     "delivery_status",
     "framework_status",
     "failure_reason",
@@ -50,6 +54,13 @@ FIELDS = [
     "image_id",
     "notes",
 ]
+
+
+MAIN_REPEAT_ROUNDS = {
+    "five-task-selective-guard-v2": 1,
+    "five-task-selective-guard-v2-r2": 2,
+    "five-task-selective-guard-v2-r3": 3,
+}
 
 
 def read_json(path: Path) -> Any:
@@ -124,6 +135,16 @@ def delivery_status(data: dict[str, Any]) -> str:
     return "missing"
 
 
+def repeat_round(group: str, result_path: Path) -> int | str:
+    """Return an explicit repeat number only where the archive defines one."""
+    if group in MAIN_REPEAT_ROUNDS:
+        return MAIN_REPEAT_ROUNDS[group]
+    if group == "initial-single-vs-team":
+        match = re.search(r"-r([1-9][0-9]*)(?:-|$)", result_path.parent.name)
+        return int(match.group(1)) if match else ""
+    return ""
+
+
 def generic_rows(root: Path) -> list[dict[str, Any]]:
     online = root / "results" / "online"
     rows: list[dict[str, Any]] = []
@@ -131,6 +152,10 @@ def generic_rows(root: Path) -> list[dict[str, Any]]:
         item["slot"]: item
         for item in read_json(online / "initial-single-vs-team" / "summary.json").get("runs", [])
     }
+    main_acceptance: dict[tuple[str, str], bool] = {}
+    for group in MAIN_REPEAT_ROUNDS:
+        for item in read_json(online / group / "summary.json").get("arms", []):
+            main_acceptance[(group, item["arm"])] = bool(item.get("accepted"))
     for path in sorted(online.rglob("result.json")):
         rel = path.relative_to(online)
         group = rel.parts[0]
@@ -154,16 +179,30 @@ def generic_rows(root: Path) -> list[dict[str, Any]]:
         if budget is None and role_limits:
             budget = sum(int(value) for value in role_limits.values())
         total_tokens = usage["total"] or framework.get("tokens") or (data.get("usage") or {}).get("total_tokens")
-        requests = data.get("requests") or usage["requests"] or (data.get("usage") or {}).get("api_attempts")
+        # Campaign summaries count successful model responses. Keep that metric
+        # consistent even when a failed API attempt is also recorded by the host.
+        requests = usage["requests"] if usage["requests"] is not None else (
+            data.get("requests") or (data.get("usage") or {}).get("api_attempts")
+        )
         status = framework.get("status") or data.get("inventory_status") or ""
         reason = framework.get("reason") or data.get("run_error") or data.get("stop_reason") or ""
         initial_item = initial_summary.get(path.parent.name) if group == "initial-single-vs-team" else None
-        reported_delivery = (
-            "valid" if initial_item and initial_item.get("delivery_valid") else delivery_status(data)
-        )
+        raw_delivery = delivery_status(data)
+        arm_key = f"{task}/{method}"
+        if initial_item is not None:
+            accepted_delivery: bool | str = bool(initial_item.get("delivery_valid"))
+        elif (group, arm_key) in main_acceptance:
+            accepted_delivery = main_acceptance[(group, arm_key)]
+        elif comparison_class == "short_intervention":
+            accepted_delivery = ""
+        else:
+            accepted_delivery = raw_delivery in {"accepted", "valid", "delivered"}
+        reported_delivery = "accepted" if accepted_delivery else raw_delivery
+        end_to_end = bool(both and accepted_delivery) if isinstance(both, bool) else ""
         row = {
             "experiment_group": group,
             "comparison_class": comparison_class,
+            "repeat_round": repeat_round(group, path),
             "task_id": task,
             "run_id": data.get("run_id") or path.parent.name,
             "method": method,
@@ -179,6 +218,8 @@ def generic_rows(root: Path) -> list[dict[str, Any]]:
             "official_features_passed": passed if total else "",
             "official_features_total": total if total else "",
             "official_both_passed": both,
+            "accepted_delivery": accepted_delivery,
+            "end_to_end_success": end_to_end,
             "delivery_status": reported_delivery,
             "framework_status": status,
             "failure_reason": reason,
@@ -200,6 +241,15 @@ def main() -> int:
     root = args.root.resolve()
     rows = generic_rows(root)
     rows.sort(key=lambda row: (row["experiment_group"], str(row["task_id"]), str(row["method"]), str(row["run_id"])))
+    run_ids = [str(row["run_id"]) for row in rows]
+    duplicates = sorted({run_id for run_id in run_ids if run_ids.count(run_id) > 1})
+    if duplicates:
+        raise ValueError(f"duplicate run_id values: {duplicates}")
+    for row in rows:
+        if not (root / str(row["result_path"])).is_file():
+            raise FileNotFoundError(row["result_path"])
+        if row["trace_path"] and not (root / str(row["trace_path"])).is_file():
+            raise FileNotFoundError(row["trace_path"])
     out_dir = root / "experiments"
     out_dir.mkdir(parents=True, exist_ok=True)
     with (out_dir / "results.csv").open("w", encoding="utf-8", newline="") as handle:

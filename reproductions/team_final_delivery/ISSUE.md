@@ -25,7 +25,7 @@ We also observed one complete feedback-and-revision sequence in a five-run codin
 
 At Step 261, the application validator returned a public collection error to the Integrator. The next candidate fixed an invalid docstring escape, after which both official feature suites passed. The final candidate added the focused public test required by the application's delivery contract; the official scores did not change.
 
-The two revision intervals used 88,313 and 56,743 Integrator tokens. These are observed tokens between submissions, not a measured overhead relative to a run without validation. This was the only complete before/after feedback sequence among five Strict runs. Other candidates show that application acceptance and functional correctness do not always agree, so the framework should not impose one fixed validation policy.
+The two revision intervals used 88,313 and 56,743 Integrator tokens. These are observed tokens between submissions, not a measured overhead relative to a run without validation. This was the only complete before/after feedback sequence in the five-run R1 Strict screening batch. Other candidates show that application acceptance and functional correctness do not always agree, so the framework should not impose one fixed validation policy.
 
 Frozen patches, diffs, and offline replay results are in the reproduction directory above.
 

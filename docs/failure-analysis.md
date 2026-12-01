@@ -38,3 +38,8 @@ the root cause.
 Detailed evidence remains in the archived trajectories and result files linked
 from [experiments/results.csv](../experiments/results.csv).
 
+The 17-slot stage-attribution audit and Figure 06 cover only the original
+15-run Baseline/Strict/Selective screening batch. R2 and R3 were added to the
+aggregate outcome tables, but were not retroactively assigned to those detailed
+failure categories. No new stage-attribution claim is made for them.
+

@@ -1,4 +1,5 @@
-"""Rebuild eight CooperBench figures and their source data without model calls."""
+"""Rebuild CooperBench evidence figures and source data without model calls."""
+import argparse
 from collections import Counter
 import csv
 import difflib
@@ -16,10 +17,15 @@ from matplotlib import font_manager
 from matplotlib.ticker import PercentFormatter
 import numpy as np
 
-LAB = Path(__file__).resolve().parents[4]
+LAB = Path(__file__).resolve().parents[2]
 OUT = LAB / "figures/cooperbench-evidence"
-OLD = LAB / "results/docker-deepseek-campaign-v1"
-NEW = LAB / "results/docker-deepseek-v1/five-task-selective-guard-v2"
+OLD = LAB / "results/online/initial-single-vs-team"
+NEW = LAB / "results/online/five-task-selective-guard-v2"
+MAIN_GROUPS = (
+    LAB / "results/online/five-task-selective-guard-v2",
+    LAB / "results/online/five-task-selective-guard-v2-r2",
+    LAB / "results/online/five-task-selective-guard-v2-r3",
+)
 FONT = "Times New Roman" if any(f.name == "Times New Roman" for f in font_manager.fontManager.ttflist) else "DejaVu Serif"
 COLORS = {"Single": "#516377", "Multi": "#136f70", "Baseline": "#516377", "Strict": "#126b71",
           "Selective": "#ac552e", "Blue": "#275c80", "Gray": "#747681", "Red": "#98452d"}
@@ -61,6 +67,9 @@ def export(stem, title, fig, rows, sources, method, note, extra=None):
     fig.canvas.draw()
     for ext in ("svg", "pdf", "png"):
         fig.savefig(OUT / f"{stem}.{ext}", dpi=300, facecolor="white")
+    svg_path = OUT / f"{stem}.svg"
+    svg_path.write_text("\n".join(line.rstrip() for line in svg_path.read_text(encoding="utf-8").splitlines()) + "\n",
+                        encoding="utf-8")
     plt.close(fig)
 
 
@@ -307,32 +316,36 @@ def replay():
     rows = []
     base = LAB/"workspaces/docker-deepseek-v1/ip-url-single-r1"
     campaign = read(NEW/"campaign.json")
-    with TemporaryDirectory() as tmp:
-        def git(*args):
-            return subprocess.run(["git","-C",tmp,*map(str,args)],capture_output=True)
-        clone = git("clone","--quiet","--shared",base,".")
-        if clone.returncode:
-            raise RuntimeError(clone.stderr.decode())
-        for run in campaign["runs"]:
-            cell = run["arm"]
-            g = NEW/cell/"generation"
-            A,B = [g/f"coder_{r}-candidate.patch" for r in "ab"]
-            final = g/"evaluation-candidate.patch"
-            if not final.exists():
-                final = g/"raw-candidate.patch"
-            for role,p in zip(("Coder A","Coder B","Scored final"),(A,B,final)):
-                git("read-tree",campaign["base_commit"]).check_returncode()
-                res = git("apply","--cached",p)
-                rows.append({"run":cell,"check":"Independent apply","role_or_order":role,"outcome":"Applied"
-                             if res.returncode==0 else "Failed","paths":[src(p)],"exit_code":res.returncode})
-            for order,first,second in (("A to B",A,B),("B to A",B,A)):
-                git("read-tree",campaign["base_commit"]).check_returncode()
-                git("apply","--cached",first).check_returncode()
-                res = git("apply","--cached","--3way",second)
-                conflicts = sorted({s.split("\t")[-1] for s in git("ls-files","-u").stdout.decode().splitlines()})
-                rows.append({"run":cell,"check":"Three-way merge","role_or_order":order,"outcome":"Conflict"
-                             if conflicts else "Failed" if res.returncode else "Applied","paths":[src(first),src(second)],
-                             "exit_code":res.returncode,"conflict_paths":conflicts})
+    if not base.exists():
+        archived = read(OUT / "08-patch-replay.json")
+        rows = archived["rows"]
+    else:
+        with TemporaryDirectory() as tmp:
+            def git(*args):
+                return subprocess.run(["git","-C",tmp,*map(str,args)],capture_output=True)
+            clone = git("clone","--quiet","--shared",base,".")
+            if clone.returncode:
+                raise RuntimeError(clone.stderr.decode())
+            for run in campaign["runs"]:
+                cell = run["arm"]
+                g = NEW/cell/"generation"
+                A,B = [g/f"coder_{r}-candidate.patch" for r in "ab"]
+                final = g/"evaluation-candidate.patch"
+                if not final.exists():
+                    final = g/"raw-candidate.patch"
+                for role,p in zip(("Coder A","Coder B","Scored final"),(A,B,final)):
+                    git("read-tree",campaign["base_commit"]).check_returncode()
+                    res = git("apply","--cached",p)
+                    rows.append({"run":cell,"check":"Independent apply","role_or_order":role,"outcome":"Applied"
+                                 if res.returncode==0 else "Failed","paths":[src(p)],"exit_code":res.returncode})
+                for order,first,second in (("A to B",A,B),("B to A",B,A)):
+                    git("read-tree",campaign["base_commit"]).check_returncode()
+                    git("apply","--cached",first).check_returncode()
+                    res = git("apply","--cached","--3way",second)
+                    conflicts = sorted({s.split("\t")[-1] for s in git("ls-files","-u").stdout.decode().splitlines()})
+                    rows.append({"run":cell,"check":"Three-way merge","role_or_order":order,"outcome":"Conflict"
+                                 if conflicts else "Failed" if res.returncode else "Applied","paths":[src(first),src(second)],
+                                 "exit_code":res.returncode,"conflict_paths":conflicts})
     audit = Counter((r["check"],r["outcome"]) for r in rows)
     assert audit == {("Independent apply","Applied"):45,("Three-way merge","Conflict"):30}
     fig, ax = plt.subplots(figsize=(9.6,4.35))
@@ -351,20 +364,249 @@ def replay():
            {"aggregate":[{"check":k,"outcome":v,"count":n} for (k,v),n in audit.items()]})
 
 
+def main_runs():
+    rows = []
+    for round_number, directory in enumerate(MAIN_GROUPS, 1):
+        summary = read(directory / "summary.json")
+        for item in summary["arms"]:
+            method = item["arm"].split("/")[-1]
+            if method not in {"baseline", "strict"}:
+                continue
+            task = item["arm"].split("/")[0]
+            result_path = directory / task / method / "result.json"
+            result = read(result_path)
+            rows.append({
+                "round": round_number,
+                "experiment_group": directory.name,
+                "task": task,
+                "method": "Baseline" if method == "baseline" else "Strict",
+                "run_id": result["run_id"],
+                "feature_pass": item["feature_pass"],
+                "feature_pass_percent": item["feature_pass"] * 50,
+                "both": bool(item["double_feature_pass"]),
+                "accepted": bool(item["accepted"]),
+                "end_to_end": bool(item["double_feature_pass"] and item["accepted"]),
+                "tokens": item["tokens"],
+                "requests": item["requests"],
+                "elapsed_seconds": item["elapsed_seconds"],
+                "result_source": src(result_path),
+                "summary_source": src(directory / "summary.json"),
+                "trace_source": src(directory / task / method / "generation/artifacts/trajectory.jsonl"),
+            })
+    assert len(rows) == 30
+    return rows
+
+
+def main_results_figure(rows):
+    metrics = (
+        ("Full-task pass", "both", 15),
+        ("Feature pass", "feature_pass", 30),
+        ("Accepted delivery", "accepted", 15),
+        ("End-to-end success", "end_to_end", 15),
+    )
+    chart_rows = []
+    for method in ("Baseline", "Strict"):
+        subset = [row for row in rows if row["method"] == method]
+        for label, field, denominator in metrics:
+            numerator = sum(row[field] for row in subset)
+            chart_rows.append({"method": method, "metric": label, "numerator": numerator,
+                               "denominator": denominator, "percent": 100 * numerator / denominator})
+        chart_rows.append({"method": method, "metric": "Total tokens", "value": sum(row["tokens"] for row in subset)})
+        chart_rows.append({"method": method, "metric": "Model requests", "value": sum(row["requests"] for row in subset)})
+
+    fig = plt.figure(figsize=(11.4, 7.7))
+    gs = fig.add_gridspec(2, 2, left=.09, right=.965, bottom=.14, top=.77, hspace=.55, wspace=.33,
+                          height_ratios=(2.15, 1))
+    headings(fig, "Main results across three repetitions", "Five tasks × three repetitions × two methods = 30 runs")
+    ax = fig.add_subplot(gs[0, :])
+    x = np.arange(4)
+    width = .34
+    for i, method in enumerate(("Baseline", "Strict")):
+        values = [next(row for row in chart_rows if row["method"] == method and row["metric"] == label)
+                  for label, _, _ in metrics]
+        bars = ax.bar(x + (i-.5)*width, [row["percent"] for row in values], width*.86,
+                      color=COLORS[method], label="CollabGuard (Strict)" if method == "Strict" else method, zorder=3)
+        ax.bar_label(bars, labels=[f'{row["percent"]:.1f}%' for row in values], padding=4, fontsize=10.5)
+    ax.set(xticks=x, xticklabels=[label.replace(" ", "\n", 1) for label, _, _ in metrics],
+           ylabel="Rate", ylim=(0, 76))
+    ax.yaxis.set_major_formatter(PercentFormatter(100))
+    ax.grid(axis="y", alpha=.22)
+    ax.legend(frameon=False, ncols=2, loc="upper left")
+
+    for panel, metric, ylabel, scale in ((fig.add_subplot(gs[1, 0]), "Total tokens", "Tokens (millions)", 1e6),
+                                          (fig.add_subplot(gs[1, 1]), "Model requests", "Requests", 1)):
+        values = [next(row["value"] for row in chart_rows if row["method"] == method and row["metric"] == metric)
+                  for method in ("Baseline", "Strict")]
+        bars = panel.bar([0, 1], [value/scale for value in values], width=.54,
+                         color=[COLORS["Baseline"], COLORS["Strict"]], zorder=3)
+        labels = [f"{value/1e6:.2f}M" if scale == 1e6 else f"{value:,}" for value in values]
+        panel.bar_label(bars, labels=labels, padding=4)
+        panel.set(xticks=[0, 1], xticklabels=["Baseline", "CollabGuard\n(Strict)"], ylabel=ylabel)
+        panel.grid(axis="y", alpha=.2)
+        panel.set_ylim(0, max(value/scale for value in values)*1.25)
+    export("09-main-results-three-repetitions", "Main results across three repetitions", fig, chart_rows,
+           [src(path / "summary.json") for path in MAIN_GROUPS],
+           "Rates include all 30 runs and all 60 assigned feature slots. Accepted delivery uses the same campaign "
+           "summary field for both methods; end-to-end requires both official features and accepted delivery.",
+           "Source: three frozen campaign summaries. Failed, stopped, and API-error runs remain in every denominator.",
+           {"run_rows": rows})
+
+
+def main_scatter_figure(rows):
+    fig, ax = plt.subplots(figsize=(10.4, 6.25))
+    fig.subplots_adjust(left=.11, right=.96, bottom=.19, top=.78)
+    headings(fig, "Feature pass rate vs. token use", "All 30 main-experiment runs; large X marks each method mean")
+    markers = {"Baseline": "o", "Strict": "s"}
+    for method in ("Baseline", "Strict"):
+        subset = [row for row in rows if row["method"] == method]
+        label = "CollabGuard (Strict)" if method == "Strict" else method
+        ax.scatter([row["tokens"] for row in subset], [row["feature_pass_percent"] for row in subset],
+                   s=64, color=COLORS[method], marker=markers[method], alpha=.73, edgecolor="white", label=label, zorder=3)
+        mean_tokens = sum(row["tokens"] for row in subset) / len(subset)
+        mean_pass = sum(row["feature_pass"] for row in subset) / (2*len(subset)) * 100
+        ax.scatter(mean_tokens, mean_pass, s=210, color=COLORS[method], marker="X", edgecolor="white", zorder=5)
+        ax.annotate(f"{label} mean\n{mean_tokens/1e3:.0f}k tokens, {mean_pass:.1f}%",
+                    (mean_tokens, mean_pass), xytext=(10, 10 if method == "Strict" else -38),
+                    textcoords="offset points", fontsize=10, color=COLORS[method])
+    ax.set(xlabel="Tokens per run", ylabel="Official feature pass rate", yticks=(0, 50, 100), ylim=(-9, 112))
+    ax.yaxis.set_major_formatter(PercentFormatter(100))
+    ax.ticklabel_format(style="plain", axis="x")
+    ax.grid(alpha=.22)
+    ax.legend(frameon=False, loc="lower right")
+    export("10-main-passes-vs-tokens", "Feature pass rate vs. token use", fig, rows,
+           [src(path / "summary.json") for path in MAIN_GROUPS],
+           "Each point is one online run. The run-level rate is passed official features / 2; method means use 30 "
+           "assigned feature slots. Selective and offline replays are excluded.",
+           "Source: three frozen campaign summaries. All Baseline and Strict runs are shown, including failures.")
+
+
+def guard_intervention_figure():
+    run_records = []
+    sources = []
+    for round_number, directory in enumerate(MAIN_GROUPS, 1):
+        for task_dir in sorted(directory.iterdir()):
+            result_path = task_dir / "strict/result.json"
+            if not result_path.exists():
+                continue
+            dispatch_path = task_dir / "strict/generation/dispatch-events.json"
+            result = read(result_path)
+            dispatch = read(dispatch_path)
+            proposals = [event for event in dispatch if event.get("route") == "proposal"]
+            initial = proposals[:2]
+            revised = proposals[2:]
+            recovery = result.get("validation_and_recovery") or {}
+            deliveries = list((recovery.get("verified_coder_deliveries") or {}).values())
+            deliveries += list((recovery.get("unverified_coder_recovery") or {}).values())
+            cleaned = [item for item in deliveries if item.get("removed_paths")]
+            attempts = (result.get("verified_delivery") or {}).get("attempts") or []
+            feedback = [item for item in attempts if "rejected" in item]
+            accepted = bool((result.get("verified_delivery") or {}).get("accepted_artifact"))
+            run_records.append({
+                "round": round_number, "task": task_dir.name,
+                "run_id": result["run_id"],
+                "dispatch_revision": bool(revised),
+                "dispatch_initial_statuses": [item.get("status") for item in initial],
+                "dispatch_revised_statuses": [item.get("status") for item in revised],
+                "dispatch_proposal_events": len(proposals),
+                "handoff_cleanup": bool(cleaned),
+                "handoff_cleanup_events_in_final_inventory": len(cleaned),
+                "removed_paths": sorted({path for item in cleaned for path in item.get("removed_paths", [])}),
+                "final_feedback": bool(feedback),
+                "final_feedback_events": len(feedback),
+                "accepted_after_feedback": bool(feedback and accepted),
+                "accepted_delivery": accepted,
+                "dispatch_source": src(dispatch_path),
+                "result_source": src(result_path),
+            })
+            sources.extend([src(dispatch_path), src(result_path)])
+    assert len(run_records) == 15
+    dispatch_runs = sum(row["dispatch_revision"] for row in run_records)
+    cleanup_runs = sum(row["handoff_cleanup"] for row in run_records)
+    feedback_runs = sum(row["final_feedback"] for row in run_records)
+    success_runs = sum(row["accepted_after_feedback"] for row in run_records)
+    assert (dispatch_runs, cleanup_runs, feedback_runs, success_runs) == (11, 5, 3, 2)
+    rows = [
+        {"metric": "Dispatch assignment revised", "run_count": dispatch_runs, "denominator": 15,
+         "percent": 100*dispatch_runs/15, "unit": "Strict runs"},
+        {"metric": "Protected-test edit cleaned", "run_count": cleanup_runs, "denominator": 15,
+         "percent": 100*cleanup_runs/15, "unit": "Strict runs"},
+        {"metric": "Final-delivery feedback", "run_count": feedback_runs, "denominator": 15,
+         "percent": 100*feedback_runs/15, "unit": "Strict runs"},
+        {"metric": "Accepted after feedback", "run_count": success_runs, "denominator": feedback_runs,
+         "percent": 100*success_runs/feedback_runs, "unit": "feedback-affected runs"},
+    ]
+    fig, ax = plt.subplots(figsize=(10.5, 5.45))
+    fig.subplots_adjust(left=.34, right=.94, bottom=.23, top=.76)
+    headings(fig, "Guard interventions in 15 Strict runs", "Run counts; categories overlap and must not be summed")
+    y = np.arange(len(rows))
+    bars = ax.barh(y, [row["run_count"] for row in rows], height=.48,
+                   color=[COLORS["Strict"], COLORS["Strict"], COLORS["Gray"], COLORS["Blue"]], zorder=3)
+    ax.bar_label(bars, labels=[f'{row["run_count"]}/{row["denominator"]} {row["unit"]}' for row in rows],
+                 padding=6, fontsize=10.5)
+    ax.set(yticks=y, yticklabels=[row["metric"] for row in rows], xlabel="Runs", xlim=(0, 15.8))
+    ax.invert_yaxis()
+    ax.grid(axis="x", alpha=.2)
+    export("11-main-guard-interventions", "Guard interventions in 15 Strict runs", fig, rows,
+           sorted(set(sources)),
+           "Dispatch revision means a rejected initial formal proposal produced a second proposal pair. Cleanup is "
+           "counted once per run from final recovery inventory. Final feedback counts affected runs, not feedback events.",
+           "Source: 15 Strict dispatch event logs and result records. Categories overlap; 2/3 is conditional on feedback.",
+           {"run_records": run_records,
+            "event_totals": {"dispatch_proposals": sum(r["dispatch_proposal_events"] for r in run_records),
+                             "rejected_initial_dispatch_proposals": sum(
+                                 status == "fail" for r in run_records for status in r["dispatch_initial_statuses"]),
+                             "revised_dispatch_proposals": sum(
+                                 len(r["dispatch_revised_statuses"]) for r in run_records),
+                             "revised_dispatch_pass": sum(
+                                 status == "pass" for r in run_records for status in r["dispatch_revised_statuses"]),
+                             "revised_dispatch_abstain": sum(
+                                 status == "abstain" for r in run_records for status in r["dispatch_revised_statuses"]),
+                             "cleanup_inventory_entries": sum(r["handoff_cleanup_events_in_final_inventory"] for r in run_records),
+                             "final_feedback_events": sum(r["final_feedback_events"] for r in run_records)}})
+
+
+def write_figure_readme():
+    descriptions = {
+        "01": ("Initial Single vs. Multi comparison", "Initial matched campaign: 15 Single and 15 Team runs."),
+        "02": ("Results under the 1.2M-token team budget", "Screening experiment: five runs each for Baseline, Strict, and Selective."),
+        "03": ("Official feature passes vs. token use", "Screening experiment: all 15 first-round runs."),
+        "04": ("Strict Hash–Regex repair timeline", "Historical Step 261/281/293 fixed-trajectory case."),
+        "05": ("Dispatch proposals and validator outcomes", "First-round Strict and Selective dispatch event counts."),
+        "06": ("Stage attribution of 17 official feature failures", "First-round audit only; not extended to R2/R3."),
+        "07": ("Selective IP–URL integration chain", "First-round Selective failure case."),
+        "08": ("Archived patch application and merge checks", "First-round fixed-patch audit: 45 applies and 30 merge attempts."),
+        "09": ("Main results across three repetitions", "Main comparison: 15 Baseline and 15 Strict runs."),
+        "10": ("Main feature passes vs. tokens", "All 30 main-comparison runs; Selective excluded."),
+        "11": ("Main Guard interventions", "Fifteen Strict runs; run counts and conditional feedback outcome."),
+    }
+    stems = sorted({path.stem for path in OUT.glob("[0-9][0-9]-*.json")})
+    lines = ["# CooperBench evidence figures", "", f"Font: {FONT}. White backgrounds. PNG files are exported at 300 dpi; SVG text remains editable.", "",
+             "Figures 01–08 preserve their original historical scope. Figures 09–11 use the three-round Baseline/Strict main experiment.", "", "## Figures and data", ""]
+    for stem in stems:
+        number = stem[:2]
+        title, scope = descriptions[number]
+        links = " · ".join(f"[{ext.upper()}]({stem}.{ext})" for ext in ("svg", "pdf", "png", "csv", "json"))
+        data = read(OUT / f"{stem}.json")
+        lines += [f"### {number} · {title}", "", links, "", scope, "", data.get("method", ""), "",
+                  "Data sources are listed in the companion JSON; row-level source paths are included where applicable.", ""]
+    lines += ["## Reproduce", "", "From the repository root:", "", "```bash", "python figures/cooperbench-evidence/plot.py", "```", "",
+              "Use `--only-new` to rebuild only Figures 09–11. Figure 08 is redrawn from its archived row-level audit when the original local Git baseline is unavailable; this does not rerun the patch audit.", "",
+              "[Authoring source](plot.py)", ""]
+    (OUT / "README.md").write_text("\n".join(lines), encoding="utf-8")
+
+
 if __name__ == "__main__":
-    OUT.mkdir(parents=True,exist_ok=True)
-    scatter(*prepare_data())
-    timelines()
-    counts()
-    replay()
-    lines = ["# CooperBench evidence figures", "", f"Font: {FONT}. White backgrounds. PNG at 300 dpi.",
-             "SVG text is editable; PDF embeds the selected font.", "",
-             "## Figures and data", ""]
-    for stem,title,sources,method in sorted(INDEX):
-        links = " · ".join(f"[{fmt.upper()}]({stem}.{fmt})" for fmt in ("svg","pdf","png","csv","json"))
-        lines.extend([f"### {stem[:2]} · {title}", "", links, "", method, "",
-                      "Provenance: see the JSON sources field and any per-row source paths.",
-                      ""])
-    lines.extend(["## Reproduce", "", "Run with Python and Matplotlib from any directory.", "",
-                  "[Authoring source](../../ccfa-workfiles/figures/cooperbench-evidence/source/plot.py)",""])
-    (OUT/"README.md").write_text("\n".join(lines),encoding="utf-8")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--only-new", action="store_true", help="rebuild only Figures 09–11")
+    args = parser.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+    if not args.only_new:
+        scatter(*prepare_data())
+        timelines()
+        counts()
+        replay()
+    runs = main_runs()
+    main_results_figure(runs)
+    main_scatter_figure(runs)
+    guard_intervention_figure()
+    write_figure_readme()

@@ -42,12 +42,20 @@ public collection and both official suites; after feedback, Step 281 passed
 Hash 71/71 and Regex 57/57; Step 293 met the additional public delivery contract
 with the same official score.
 
+Across the completed three-round main comparison, Strict produced 19/30
+official feature passes and 8/15 accepted deliveries, versus 15/30 and 3/15
+for Baseline. The Guard logs show dispatch revision in 11/15 Strict runs,
+protected-test cleanup in 5/15, and final-delivery feedback in 3/15. Two of the
+three feedback-affected runs were later accepted. These mechanisms overlap,
+and the aggregate comparison does not isolate the causal contribution of any
+single Guard.
+
 ## Selective Guard V2
 
 The V2 overlay adds deterministic normalization for coarse file claims and
 allows narrowly defined warning candidates to move forward without labeling
 them verified. It also removes the separate two-submit cap when the native
-budget option is enabled. The latest screen used fewer tokens and requests, but
+budget option is enabled. The five-run Selective screening experiment used fewer tokens and requests, but
 its functional result was worse than both Baseline and Strict.
 
 ## Upstream compatibility prototype

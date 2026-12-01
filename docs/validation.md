@@ -1,6 +1,48 @@
 # Validation record
 
-Validation date: 2026-12-01. No paid model API was called.
+No paid model API was called for any validation recorded on this page.
+
+## Final data synchronization — 2026-12-01
+
+This maintenance pass reread the three frozen campaign summaries, all 30 main
+`result.json` files, API usage logs, Strict dispatch logs, and final recovery
+records. It did not rerun an Agent or an official CooperBench evaluation.
+
+```bash
+python scripts/build_results_index.py
+python figures/cooperbench-evidence/plot.py
+python scripts/check_public_repo.py
+python -m compileall -q scripts tests reproductions figures/cooperbench-evidence/plot.py
+cd scripts/selective_v2
+python -m unittest -v test_selective_guard test_submit_policy
+```
+
+Results:
+
+- the normalized formal index contains 89 unique online runs, plus 30 separately
+  indexed invalidated historical Qwen runs (119 catalogued online records total);
+- the main comparison contains 30 traceable runs: 15 Baseline and 15 Strict;
+- recomputation matched the README totals exactly: Baseline 4/15 full tasks,
+  15/30 features, 3/15 accepted deliveries, 2/15 end-to-end, 13,535,895
+  tokens and 1,091 successful model requests; Strict 5/15, 19/30, 8/15,
+  3/15, 12,499,695 tokens and 1,012 requests;
+- Strict event logs contain dispatch revisions in 11 runs, protected-test
+  cleanup in 5 runs, and final feedback in 3 runs; 2 of those 3 later reached
+  accepted delivery;
+- all 11 figures were rebuilt; each has CSV, JSON, PDF, PNG, and SVG output;
+- the public-repository checker and Python compilation passed; the Selective V2
+  suite passed 22/22 tests.
+
+The request count follows the campaign-summary definition: successful model
+responses. Baseline IP–URL R1 also records one failed API attempt ending in
+`APIConnectionError`; that run remains in every outcome denominator and its
+failure is retained in the index.
+
+## Earlier validation records — 2026-11-30 to 2026-12-01
+
+The following sections preserve the earlier repository, integration, and Issue
+reproduction records. Their original commands and dates are not retroactively
+changed by the final data synchronization above.
 
 ## Public repository checks
 

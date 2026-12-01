@@ -48,9 +48,9 @@ The frozen task list is [experiments/tasks.json](../experiments/tasks.json).
 | `initial-single-vs-team` | 30 | 3 per task and method | matched Single vs Team comparison |
 | `historical-qwen-single-vs-team` | 30 | 3 per task and method | separate invalidated historical index; representative traces only |
 | `native-baseline-combined` | 10 | 1 | first five-task Baseline/Combined screen |
-| `five-task-selective-guard-v2` | 15 | 1 | Baseline/Strict/Selective screen under the new budget |
-| `five-task-selective-guard-v2-r2` | 10 | 1 | second frozen Baseline/Strict round |
-| `five-task-selective-guard-v2-r3` | 10 | 1 | third frozen Baseline/Strict round |
+| `five-task-selective-guard-v2` | 15 | 1 | R1 screen; its Baseline/Strict arms also form round 1 of the main comparison |
+| `five-task-selective-guard-v2-r2` | 10 | 1 | completed frozen Baseline/Strict round 2 |
+| `five-task-selective-guard-v2-r3` | 10 | 1 | completed frozen Baseline/Strict round 3 |
 | two Hash–Regex native ablation batches | 8 | 1 per arm in each batch | mechanism and workflow-fix checks |
 | Exp 2 and Exp 3 paid pilots | 6 | short interventions | context and handoff mechanism probes, not full-task success estimates |
 
@@ -58,6 +58,12 @@ The formal normalized table contains 89 non-invalidated online records. The 30
 historical Qwen runs are stored in `experiments/historical-qwen-results.*` and
 are not included in formal causal comparisons. Offline fixed-patch replays are
 catalogued separately and never counted as independent model runs.
+
+Thus the repository catalogs 119 online records in total, but the formal
+`experiments/results.*` index intentionally contains 89 records; the remaining
+30 are kept in the invalidated historical index. The repeated main estimate is
+the 30 Baseline/Strict runs from R1–R3. The five Selective R1 runs remain a
+screening experiment and are not pooled with that estimate.
 
 ## Controlled settings
 
@@ -82,6 +88,9 @@ tokens per request. It uses OpenCollab's native budget accounting.
 - Failed, stopped, and infrastructure-error runs remain in the denominator.
 - Fixed-patch replay is labeled counterfactual and does not become an
   independent model sample.
+- `Model requests` counts successful API responses, matching each campaign
+  summary. Failed attempts remain visible in the run error and usage log but do
+  not inflate that metric.
 
 ## Repetitions
 

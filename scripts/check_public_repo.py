@@ -128,6 +128,44 @@ def main() -> int:
             errors.append(f"results.csv count for {group}: expected {count}, got {actual}")
     if len(rows) != sum(expected.values()):
         errors.append(f"results.csv total: expected {sum(expected.values())}, got {len(rows)}")
+    run_ids = [row["run_id"] for row in rows]
+    if len(run_ids) != len(set(run_ids)):
+        errors.append("results.csv contains duplicate run_id values")
+    for row in rows:
+        if not (ROOT / row["result_path"]).is_file():
+            errors.append(f"missing indexed result: {row['result_path']}")
+        if row["trace_path"] and not (ROOT / row["trace_path"]).is_file():
+            errors.append(f"missing indexed trace: {row['trace_path']}")
+
+    main_groups = {
+        "five-task-selective-guard-v2": "1",
+        "five-task-selective-guard-v2-r2": "2",
+        "five-task-selective-guard-v2-r3": "3",
+    }
+    main = [row for row in rows if row["experiment_group"] in main_groups and row["method"] in {"baseline", "strict"}]
+    for row in main:
+        expected_round = main_groups[row["experiment_group"]]
+        if row.get("repeat_round") != expected_round:
+            errors.append(f"incorrect repeat_round for {row['run_id']}: expected {expected_round}")
+    expected_main = {
+        "baseline": {"runs": 15, "both": 4, "features": 15, "accepted": 3, "e2e": 2,
+                     "tokens": 13_535_895, "requests": 1_091},
+        "strict": {"runs": 15, "both": 5, "features": 19, "accepted": 8, "e2e": 3,
+                   "tokens": 12_499_695, "requests": 1_012},
+    }
+    for method, expected_values in expected_main.items():
+        subset = [row for row in main if row["method"] == method]
+        actual_values = {
+            "runs": len(subset),
+            "both": sum(row["official_both_passed"] == "True" for row in subset),
+            "features": sum(int(row["official_features_passed"]) for row in subset),
+            "accepted": sum(row["accepted_delivery"] == "True" for row in subset),
+            "e2e": sum(row["end_to_end_success"] == "True" for row in subset),
+            "tokens": sum(int(row["total_tokens"]) for row in subset),
+            "requests": sum(int(row["requests"]) for row in subset),
+        }
+        if actual_values != expected_values:
+            errors.append(f"main aggregate for {method}: expected {expected_values}, got {actual_values}")
 
     historical_path = ROOT / "experiments" / "historical-qwen-results.csv"
     with historical_path.open(encoding="utf-8", newline="") as handle:

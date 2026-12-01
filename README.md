@@ -52,17 +52,23 @@ Baseline and CollabGuard (Strict) use matched DeepSeek Flash model settings, iso
 | Total tokens | 13.54M | **12.50M** | −7.7% |
 | Model requests | 1,091 | **1,012** | −7.2% |
 
+![Baseline and CollabGuard results across three repetitions](figures/cooperbench-evidence/09-main-results-three-repetitions.png)
+
 Across 15 Strict runs:
 
 - Dispatch Guard triggered assignment revisions in 11 runs.
 - Handoff Recovery cleaned unauthorized test modifications in 5 runs.
 - Final-delivery feedback led to accepted revisions in 2 of 3 affected runs.
 
+These are run counts, not event counts. The three intervention categories
+overlap; final-delivery feedback comprised four feedback events in three runs,
+and the 2/3 acceptance result is conditional on those affected runs.
+
 The largest observed improvement is in accepted delivery. Functional correctness and delivery acceptance remain distinct: satisfying the public delivery contract does not guarantee passing hidden functional tests.
 
 These preliminary results have not established statistical significance. Generalization to other tasks and models, as well as the individual contribution of each guard, requires further evaluation.
 
-[Detailed Results](docs/results.md) · [Experimental Protocol](docs/experimental-protocol.md) · [Failure Analysis](docs/failure-analysis.md)
+[Detailed Results](docs/results.md) · [Feature passes vs. tokens](figures/cooperbench-evidence/10-main-passes-vs-tokens.png) · [Guard interventions](figures/cooperbench-evidence/11-main-guard-interventions.png) · [Figure data](figures/cooperbench-evidence/) · [Experimental Protocol](docs/experimental-protocol.md) · [Failure Analysis](docs/failure-analysis.md)
 
 ## Quick Start
 
