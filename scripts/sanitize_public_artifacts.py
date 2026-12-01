@@ -27,7 +27,6 @@ DEFAULT_REPLACEMENTS = (
     # the surrounding absolute path has already been redacted.
     (re.compile(r"\bniuyizh[A-Za-z0-9._-]*\b", re.I), "<USER>", "user_identity"),
     (re.compile(r"(?i)(authorization\s*:\s*bearer\s+)[A-Za-z0-9._-]{8,}"), r"\1<REDACTED>", "bearer_token"),
-    (re.compile(r"(?i)((?:api[_-]?key|access[_-]?token|secret)\s*[=:]\s*[\"']?)(?!<REDACTED>|<YOUR_)[^\s\"']{8,}"), r"\1<REDACTED>", "credential"),
 )
 
 SKIP_SUFFIXES = {
@@ -92,7 +91,7 @@ def main() -> int:
         redacted = text
         identities = set(re.findall(r"/(?:home|nfs-data[0-9]*)/([A-Za-z0-9._-]+)", text))
         for pattern, replacement, label in DEFAULT_REPLACEMENTS:
-            redacted, count = pattern.subn(lambda _match: replacement, redacted)
+            redacted, count = pattern.subn(lambda match: match.expand(replacement), redacted)
             if count:
                 counts[label] = counts.get(label, 0) + count
         for identity in identities:
@@ -126,7 +125,7 @@ def main() -> int:
         json.dumps(
             {
                 "schema": "collabguard.public_redaction.v1",
-                "scope": "machine-specific paths, user identities, and credential-shaped values",
+                "scope": "machine-specific paths, user identities, and bearer credentials",
                 "files_changed": len(records),
                 "records": records,
             },

@@ -249,7 +249,7 @@ async def run_pilot(
             args.workspace,
             model=MODEL,
             provider="openai",
-            \1<REDACTED>
+            api_key=api_key,
             base_url="https://api.deepseek.com",
             environment=environment,
             config={
@@ -427,7 +427,7 @@ def main() -> int:
             "worst_case_cost_cny": worst_case_cost_cny(),
         }, ensure_ascii=False, indent=2))
         return 0
-    \1<REDACTED>
+    api_key = load_api_key(args.env_file)
     record = asyncio.run(run_pilot(args, api_key))
     print(json.dumps({
         "run_id": record["run_id"],

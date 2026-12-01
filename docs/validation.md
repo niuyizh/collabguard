@@ -1,6 +1,6 @@
 # Validation record
 
-Validation date: 2026-11-30. No paid model API was called.
+Validation date: 2026-12-01. No paid model API was called.
 
 ## Public repository checks
 
@@ -10,7 +10,8 @@ python scripts/check_public_repo.py
 python -m compileall -q scripts tests reproductions
 ```
 
-Results: 99 online records generated; all expected group counts matched; local
+Results: 89 formal online records and 30 separately indexed invalidated Qwen
+records; all expected group counts matched; local
 Markdown links passed; no file exceeded GitHub's 100 MB per-file limit; the
 configured secret and private-path patterns found no publishable leak; all
 Python files compiled.
@@ -29,10 +30,11 @@ PYTHONPATH="$PWD:$PWD/scripts:$OPENCOLLAB_ROOT" \
 "$OPENCOLLAB_ROOT/.venv/bin/python" -m pytest -q -o asyncio_mode=auto tests
 ```
 
-Result: **40 passed, 0 failed, 0 skipped** in 194.014 seconds. This includes the
+Result on the cleaned public tree: **52 passed, 0 failed, 10 skipped** in 19.04
+seconds. The skipped cases require the optional Docker integration environment.
+This includes the
 mock Scheduler ordering test, budget-stopped artifact recovery, protected-test
-cleanup, alternate legal test filenames, isolated Docker handoff modes, and
-final candidate SHA binding.
+cleanup, alternate legal test filenames, and final candidate SHA binding.
 
 Selective V2 standard-library tests:
 
@@ -41,7 +43,8 @@ cd scripts/selective_v2
 python -m unittest -v test_selective_guard test_submit_policy
 ```
 
-Result: **22 passed**.
+Result: **22 passed** in the standalone Windows run and again as part of the WSL
+project suite.
 
 ## Qwen/vLLM reproduction
 
@@ -54,29 +57,33 @@ At upstream OpenCollab `0d041faca476124d27f9e1d8ce9090decbfc166b`:
 - `git apply --reverse --check` succeeded in the patched independent checkout,
   confirming that `qwen-provider-prototype.patch` matches the applied change.
 
+These are the archived historical validation results. A fresh independent
+checkout was attempted on 2026-12-01, but GitHub fetch failed with a TLS/network
+timeout before the pinned tree was downloaded; no new result is claimed.
+
 ## Team final-delivery reproduction
 
 ```bash
 pytest -q -o asyncio_mode=auto tests/runtime/test_team_final_delivery_issue.py
 ```
 
-Result: **2 passed**. Explicit `submit` and natural termination both produced a
+Fresh result on 2026-12-01: **2 passed**. Explicit `submit` and natural
+termination both produced a
 completed Team result while the separate candidate compile check failed.
 
-## First failed public test attempt
+## Environment-sensitive test attempts
 
-The first standalone project test attempt produced 13 failures and 10 skips.
-Six failures were async tests run without the source OpenCollab pytest setting;
-seven used the nested-layout CooperBench default path. The public runner now
-accepts `OPENCOLLAB_ROOT` and `COOPERBENCH_ROOT`, the Docker tests accept
-`COLLABGUARD_WORKSPACE_ROOT`, and standalone commands set `asyncio_mode=auto`.
-The full 40-test rerun passed. No Guard rule or experiment result changed.
+Direct Windows collection failed because the standalone checkout did not expose
+the nested OpenCollab package namespace. The first WSL run then had seven
+fixture failures because `COOPERBENCH_ROOT` was not set. Re-running in a
+temporary nested namespace with both pinned source roots passed 52 tests and
+skipped 10 optional Docker cases. No Guard rule or experiment result changed.
 
 ## Not verified here
 
 - no online agent rollout was rerun;
-- the prepared R2/R3 Baseline/Strict repetitions remain unexecuted;
-- no GitHub remote, Issue, or PR was created;
+- the optional Docker integration cases were not rerun during this cleanup;
+- neither upstream Issue nor a PR was submitted during this cleanup;
 - the model behind the managed `deepseek-flash` alias has no public weight hash
   in the archived service records.
 

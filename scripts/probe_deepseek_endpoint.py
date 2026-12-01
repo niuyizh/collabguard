@@ -174,7 +174,7 @@ async def run_probe(args: argparse.Namespace, api_key: str) -> dict[str, Any]:
         LAB_ROOT,
         model=args.model,
         provider="openai",
-        \1<REDACTED>
+        api_key=api_key,
         base_url=args.base_url,
         config={"llm_max_retries": 0, "provider_error_time_budget": 0, "llm_stream_chat": False},
     )
@@ -274,7 +274,7 @@ async def run_probe(args: argparse.Namespace, api_key: str) -> dict[str, Any]:
 
 def main() -> int:
     args = parse_args()
-    \1<REDACTED>
+    api_key = load_api_key(args.env_file)
     result = asyncio.run(run_probe(args, api_key))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
