@@ -55,3 +55,17 @@ Guard verdict, or recovery artifact was removed.
 All non-empty `result_path`, `trace_path`, and `config_path` values in the
 formal index resolve inside the repository. The three frozen Baseline/Strict
 rounds reproduce the aggregates reported in `docs/results.md`.
+
+## Security audit
+
+The current public tree contains no match for the configured API-key, private-
+key, private-endpoint, personal-home, or machine-specific absolute-path rules.
+No real `.env` file is tracked.
+
+All seven local commits were also scanned without rewriting history. No
+credential-shaped value or private endpoint was found. Five commits already on
+the original remote branch contain machine-specific source paths in 72 R2/R3
+artifact files (36 per round). The two cleanup commits replace those paths in
+the current tree, but earlier Git objects remain reachable. Removing them from
+history would require a separate, explicitly approved history rewrite and force
+push; this cleanup did not perform either action.
